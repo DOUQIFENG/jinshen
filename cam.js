@@ -1,0 +1,23 @@
+// 镜头：锁定跟随、绕看、震动、顿推、过场
+import * as T from 'three';
+import { V, clamp, mix, damp, ss } from './gfx.js';
+const _a=V(),_b=V(),_c=V(),_d=V();
+export class Cam{
+  constructor(C){ this.C=C; this.yaw=Math.PI; this.off=0; this.offP=0; this.dist=6.7; this.p=V(0,3,18); this.l=V(0,3,0); this.tr=0; this.pk=V(); this.pv=V(); this.fk=0; this.t=0; this.roll=0; this.cine=null; this.idle=9; this.fov=56; this.port=false; this.sp=1; this.zoom=0; }
+  shake(a){ this.tr=Math.min(1.25,Math.max(this.tr,this.tr*.6+a)); }
+  // 顺着受力方向踢一下镜头
+  punch(d,a,f=0){ this.pv.addScaledVector(d,a*14); this.fk=Math.max(this.fk,f); }
+  look(dx,dy){ this.off-=dx*.0045; this.offP=clamp(this.offP+dy*.003,-.45,.75); this.idle=0; }
+  // 过场：[{t,p,l,f,e}]，p/l 可以是函数
+  play(keys,o={}){ this.cine={ k:keys,t:0,...o }; } stopCine(){ if(this.cine){ this.cine=null; this.bl=1; this.bp=this.C.position.clone(); this.bq=this.C.quaternion.clone(); this.bf=this.C.fov; } }
+  follow(dt,H,Tg,o={}){ this.t+=dt; const C=this.C; this.idle+=dt;
+    if(this.cine){ const c=this.cine; c.t+=dt; const k=c.k; let i=0; while(i<k.length-1&&c.t>=k[i+1].t) i++; const A=k[i],B=k[Math.min(i+1,k.length-1)], u=A===B?0:clamp((c.t-A.t)/(B.t-A.t)), e=B.cut?0:(B.e==='l'?u:u*u*(3-2*u)), g=(x,v)=>typeof x==='function'?v.copy(x(c.t)):v.set(...x); g(A.p,_a); g(B.p,_b); this.p.copy(_a).lerp(_b,e); g(A.l,_c); g(B.l,_d); this.l.copy(_c).lerp(_d,e); this.fov=mix(A.f,B.f,e); this.apply(dt,this.fov,c.shake||0); if(c.end&&c.t>=c.end){ const f=c.done; this.stopCine(); f&&f(); } return; }
+    // 目标在前方：镜头在主角背后，略偏一侧
+    let want=this.yaw; if(Tg){ want=Math.atan2(Tg.x-H.x,Tg.z-H.z); const d=Math.hypot(Tg.x-H.x,Tg.z-H.z); const w=clamp((d-1.2)/3); if(this.idle>1.2) this.off=damp(this.off,0,w*1.6,dt); let dy=want-this.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); this.yaw+=dy*(1-Math.exp(-dt*(2.4*w+.05)*(o.k||1))); } else if(o.vel&&this.idle>1.5){ const s=Math.hypot(o.vel.x,o.vel.z); if(s>1.5){ let dy=Math.atan2(o.vel.x,o.vel.z)-this.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); if(Math.abs(dy)<2.3) this.yaw+=dy*(1-Math.exp(-dt*.9)); } this.off=damp(this.off,0,.6,dt); }
+    if(this.idle>2) this.offP=damp(this.offP,0,1.0,dt); const ya=this.yaw+this.off, D=Tg?Math.hypot(Tg.x-H.x,Tg.z-H.z):9, port=this.port, dist=(this.dist+(port?2.2:0)+clamp((5-D)*.35,0,1.2)+(o.far||0))*(1-this.zoom*.35); const pit=.17+this.offP+(o.pit||0), side=(o.side??.9)*(port?.3:1);
+    _a.set(H.x-Math.sin(ya)*dist*Math.cos(pit)-Math.cos(ya)*side,H.y+1.35+dist*Math.sin(pit),H.z-Math.cos(ya)*dist*Math.cos(pit)+Math.sin(ya)*side); const over=Math.max(0,Math.abs(_a.x)-22.6); _a.x=clamp(_a.x,-22.6,22.6); _a.y+=over*.35; const zl=-10.6+3.1*ss(4.6,6.8,Math.abs(_a.x))*(1-ss(12.8,14.6,Math.abs(_a.x))); if(_a.z<zl&&!o.free){ _a.y+=(zl-_a.z)*.55; _a.z=zl; } _a.z=Math.min(_a.z,31); _a.y=Math.max(_a.y,.5);
+    const h=Tg?clamp(Tg.y*.52+D*.03,1.7,4.6):1.9; if(Tg) _b.set(mix(H.x,Tg.x,.42),h,mix(H.z,Tg.z,.42)); else _b.set(H.x+Math.sin(ya)*3,H.y+h,H.z+Math.cos(ya)*3); if(Math.abs(this.off)>.02||this.idle<2){ _c.set(H.x+Math.sin(ya)*4,H.y+h*.8+.3-this.offP*2,H.z+Math.cos(ya)*4); _b.lerp(_c,clamp(Math.abs(this.off)*1.4)); }
+    const kp=(o.snap?1:1-Math.exp(-dt*7.5)), kl=(o.snap?1:1-Math.exp(-dt*6.5)); this.p.lerp(_a,kp); this.l.lerp(_b,kl); this.fov=damp(this.fov,(port?68:56)-this.zoom*12+(o.fov||0),5,dt); this.apply(dt,this.fov,0);
+    if(this.bl>0){ this.bl=Math.max(0,this.bl-dt/.7); const u=this.bl*this.bl*(3-2*this.bl); C.position.lerp(this.bp,u); C.quaternion.slerp(this.bq,u); C.fov=mix(C.fov,this.bf,u); C.updateProjectionMatrix(); } }
+  apply(dt,f,s0){ const C=this.C,P=this.pk,Q=this.pv; Q.addScaledVector(P,-260*dt); Q.multiplyScalar(Math.exp(-15*dt)); P.addScaledVector(Q,dt); this.tr=Math.max(0,this.tr-dt*(1.5+this.tr*1.1)); const s=this.tr*this.tr+s0,t=this.t*31; const n=(a,b)=>Math.sin(t*a+b)*.6+Math.sin(t*a*1.93+b*2.7)*.4; C.position.copy(this.p).add(P); C.position.x+=n(1,1)*s*.20; C.position.y+=n(1.13,5)*s*.20; C.position.z+=n(.91,9)*s*.12; C.lookAt(_d.copy(this.l).addScaledVector(P,.35)); C.rotateZ(n(.8,3)*s*.030+this.roll); C.rotateX(n(1.2,7)*s*.016); C.rotateY(n(1.07,2)*s*.016); this.fk=Math.max(0,this.fk-dt*this.fk*9-dt*.2); const fv=f-this.fk*9; if(Math.abs(C.fov-fv)>.01){ C.fov=fv; C.updateProjectionMatrix(); } C.updateMatrixWorld(); }
+}

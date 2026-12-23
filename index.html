@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>金身</title>
+<meta name="claude:search" content="《金身》第一章《山门》：写实 3D 剧情动作游戏，巨像 boss 战。你是个吃人的魔，养大了一个雪地里捡来的女娃，听说佛寺要把她封进金身，就扔了斗笠一个人打上山。先看开头剧情，再跟两尊活过来的金刚像打：出拳、举石狮子砸、接住巨掌、把头拔下来。雪夜、红墙、泥塑彩像。电脑用键盘鼠标，手机触屏。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./font.css">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three/examples/jsm/":"./vendor/jsm/","postprocessing":"./vendor/pp.js","n8ao":"./vendor/n8ao.js"}}</script>
+</head>
+<body class="load">
+<canvas id="c" aria-label="游戏画面"></canvas>
+<div id="fade"></div><div class="bar top"></div><div class="bar bot"></div>
+<div id="boss"><span class="n"></span><div class="b"><i class="g"></i><i class="f"></i></div></div>
+<div id="hp" aria-label="体力"><svg viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 7 Q14 2 28 7 T56 7 T84 7 T112 7 T140 7 T168 7 T196 7 T220 7"/></svg><svg class="cord" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M0 7 Q14 2 28 7 T56 7 T84 7 T112 7 T140 7 T168 7 T196 7 T220 7"/></svg></div>
+<div id="sub" role="status"><span class="w"></span><span class="t"></span></div>
+<div id="tip"></div>
+<div id="zone"></div><div id="stick"><i></i></div>
+<div id="btns"><button data-a="grab" aria-label="抓">抓</button><button data-a="dodge" aria-label="闪">闪</button><button data-a="atk" aria-label="打" class="main">打</button></div>
+<div id="title"><img src="./assets/title.webp" alt="金身"></div>
+<div id="menu"><img class="logo" src="./assets/title.webp" alt="金身"><p class="sub2">第一章　山门</p><div class="acts"><button id="go" disabled>载入中</button><button id="skip" hidden>跳过剧情，直接开打</button></div><p class="keys"></p></div>
+<div id="end"><p class="e1">第一章　完</p><p class="e2">下一章　铜人堂</p><p class="e3"></p><button id="again">再打一次</button></div>
+<div id="dead"><p>她还在上面。</p><button id="retry">站起来</button></div>
+<button id="skipc">跳过</button>
+<div id="tools"><button id="snd" aria-label="声音">声</button><button id="pau" aria-label="暂停">停</button></div>
+<div id="pause"><p>停一下</p><button id="res">接着打</button><p class="keys"></p></div>
+<script>if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('go').textContent='浏览器版本太旧，更新后再打开'</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
