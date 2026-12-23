@@ -14,7 +14,7 @@
 | `world.js` | 场景、积雪、塌楼 |
 | `tune.js` | 盯着帧率自动降、升画质 |
 | `pipe.js` `fx.js` `cam.js` `phys.js` `strands.js` `snd.js` `ui.js` | 后期、粒子、镜头、碎块物理、毛发和红绳、声音、界面和输入 |
-| `assets/s/` | 手机用的半尺寸贴图 |
+| `assets/x/` `assets/s/` | AVIF 贴图；手机用的减面模型和半尺寸贴图 |
 
 ## 环境
 
@@ -41,8 +41,10 @@ python tools/snd_build.py                 全部声音
 产物在 `build/`。贴图拷进 `web/assets/`，几何和声音包（`.bin` 加 `.json`）拷进 `build/raw/`，然后：
 
 ```
-python tools/ship.py        装成页面用的 json 和 mp3
-python tools/half.py        生成手机贴图
+node tools/mesh.mjs         几何装成页面用的 json，顺带减面：手机版进 assets/s/，投影子用的粗模也在这里做（先 npm i meshoptimizer 到 npm/）
+python tools/ship.py        声音拆成 mp3
+python tools/tex.py         贴图转 AVIF，进 assets/x/；手机用的减半版进 assets/x/s/
+python tools/half.py        旧浏览器用的减半 WebP
 python tools/font_build.py  改过界面文字就重跑，否则新字没有字形
 ```
 
@@ -60,10 +62,13 @@ node test/play.mjs 320 180 w "$(cat test/whole.txt)" test,nomenu,low   从开头
 node test/film.mjs …                                         动作逐帧拼图，用法见文件头
 node test/mem.mjs 844 390 test,touch,nomenu 3                显存和每帧负担
 node test/tune.mjs                                           十一种机器的画质调节模拟
+node test/cost.mjs 844 390 test,low,nomenu,touch             每个网格画了多少三角形，影子和画面分开算
+node test/size.mjs low                                       菜单出来前后各下载多少
+node test/ab.mjs 844 390 test,low,nomenu,touch ph            和旧版同机位对比，旧版先解到 build/old/，再用 test/abshow.py 拼图
 node test/sounds.mjs、node test/mix.mjs                      音量和混音
 ```
 
-网址后面加 `#low` 强制低画质。`#test` 不自动跑循环，由脚本一步步推进。
+网址后面加 `#low` 强制低画质，加 `#fps` 显示帧率。`#test` 不自动跑循环，由脚本一步步推进。
 
 ## 更新网页
 
