@@ -9,18 +9,20 @@ const BIG=new Set(['statue_n','statue_cb','statue_ca','props_n','props_c','peopl
 const OPT={ imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none' }, PNG='iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR42mP8//8/AymAiYFEMKphFAwdAABHpQMNTJRQiAAAAABJRU5ErkJggg==', AVF='AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAJAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAEAAAABAAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBIAAAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAALG1kYXQSAAoIOAz/2kBDQaQyFkXgmMEwkkkkygAAAQA61v5073o9s8A=';
 // 拿上白下黑的小图试一遍：AVIF 能不能解，翻转管不管用
 let PR=null; const probe=()=>PR||(PR=(async()=>{ const two=i=>{ const c=document.createElement('canvas'); c.width=c.height=16; const x=c.getContext('2d'); x.drawImage(i,0,0); const g=y=>x.getImageData(8,y,1,1).data[0]; return g(3)-g(12); }, img=s=>new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=s; }); let av=false,bm=false; try{ av=two(await img('data:image/avif;base64,'+AVF))>150; }catch{} try{ const s=atob(PNG),u=new Uint8Array(s.length); for(let i=0;i<u.length;i++) u[i]=s.charCodeAt(i); bm=two(await createImageBitmap(new Blob([u],{ type:'image/png' }),OPT))<-150; }catch{} return { av,bm }; })());
+// 文件地址带上内容指纹（推送时由 tools/stamp.py 写进页面，本地没有就照旧）
+export const at=u=>{ const v=globalThis.VER?.[u.replace(/^\.\//,'')]; return v?u+'?v='+v:u; };
 // 载入进度：每个文件算一份
 export const LD={ n:0,d:0,on:null }; const track=p=>{ LD.n++; return p.then(x=>{ LD.d++; LD.on?.(LD.d/LD.n); return x; }); };
 const TL=new T.TextureLoader();
 export const tex=(...a)=>track(tex0(...a)), unpack=u=>track(unpack0(u));
 async function tex0(u,srgb=false,rep=0,an=4){ const {av,bm}=await probe(), n=u.match(/([^/]+)\.webp$/)[1], sm=small&&BIG.has(n)?'s/':''; u=RAW.has(n)?u:u.replace(/[^/]+$/,av?`x/${sm}${n}.avif`:sm+'$&'); let t;
-  if(bm){ const r=await fetch(u); if(!r.ok) throw new Error('载入失败 '+u); const b=await createImageBitmap(await r.blob(),OPT); t=new T.Texture(b); t.flipY=false; t.needsUpdate=true; t.onUpdate=()=>{ t.onUpdate=null; b.close(); }; } else t=await new Promise((ok,no)=>TL.load(u,ok,undefined,()=>no(new Error('载入失败 '+u))));
+  if(bm){ const r=await fetch(at(u)); if(!r.ok) throw new Error('载入失败 '+u); const b=await createImageBitmap(await r.blob(),OPT); t=new T.Texture(b); t.flipY=false; t.needsUpdate=true; t.onUpdate=()=>{ t.onUpdate=null; b.close(); }; } else t=await new Promise((ok,no)=>TL.load(at(u),ok,undefined,()=>no(new Error('载入失败 '+u))));
   t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace; t.anisotropy=an; if(rep){ t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(rep,rep); } return t; }
 // 同一张图换个平铺方式再用一次：共用显存里那份，不重新上传
 export const again=t=>{ const q=t.clone(); q.onUpdate=null; q.version=1; return q; };
 // 读一个几何包：base64 → 解压 → meshopt 解码，摊成一整块，偏移写回目录（打包见 tools/mesh.mjs）。手机读 assets/s/ 里的减面版
 const AT={ p:8,nr:4,u:4,u2:4,si:4,sw:4,co:4,ba:4,bl:4 };
-async function unpack0(url){ if(small) url=url.replace(/[^/]+$/,'s/$&'); const [j]=await Promise.all([fetch(url).then(r=>{ if(!r.ok) throw new Error('载入失败 '+url); return r.json(); }),MD.ready]), z=j._bin; delete j._bin; const s=atob(z.d),u=new Uint8Array(s.length); for(let i=0;i<u.length;i++) u[i]=s.charCodeAt(i); const a=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+async function unpack0(url){ if(small) url=url.replace(/[^/]+$/,'s/$&'); const [j]=await Promise.all([fetch(at(url)).then(r=>{ if(!r.ok) throw new Error('载入失败 '+url); return r.json(); }),MD.ready]), z=j._bin; delete j._bin; const s=atob(z.d),u=new Uint8Array(s.length); for(let i=0;i<u.length;i++) u[i]=s.charCodeAt(i); const a=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
   let n=0; const L=[]; for(const [k,d] of Object.entries(j)){ if(k[0]==='_') continue; for(const q in AT) if(d[q]){ L.push([d,q,n,d.n,AT[q]]); n+=d.n*AT[q]; } const w=d.n>65535?4:2; L.push([d,'ix',n,d.i,w]); n+=d.i*w+3&~3; if(d.sx){ L.push([d,'sx',n,d.sn,w]); n+=d.sn*w+3&~3; } }
   const o=new Uint8Array(n); for(const [d,q,at,c,w] of L){ const [f,l]=d[q], src=a.subarray(f,f+l), dst=o.subarray(at,at+c*w); if(q==='ix'||q==='sx') MD.decodeIndexBuffer(dst,c,w,src); else MD.decodeVertexBuffer(dst,c,w,src); d[q]=at; } return [j,o.buffer]; }
 export async function pack(base){
