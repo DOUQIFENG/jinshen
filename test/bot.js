@@ -1,0 +1,12 @@
+// 机器人：按人的反应打。返回日志
+globalThis.makeBot=(G,o={})=>{ const F=G.F,P=F.P,log=[],T=()=>G.t.toFixed(1); let react=0,want=null,last='',cool=0,lastMode=''; const skill=o.skill??.8, hd=(x,z)=>{ const dx=x-P.p.x,dz=z-P.p.z,d=Math.hypot(dx,dz)||1, cy=G.cam.yaw+G.cam.off, sx=Math.sin(cy),cz=Math.cos(cy); const fx=dx/d,fz=dz/d; return { x:-(fx*cz)+fz*sx, y:fx*sx+fz*cz, m:1,d }; };
+  const inp={ x:0,y:0,m:0 }; G.input.poll=()=>inp; const go=(x,z,m=1)=>{ const q=hd(x,z); inp.x=q.x*m; inp.y=q.y*m; inp.m=m; return q.d; }, stop=()=>{ inp.x=inp.y=inp.m=0; };
+  const seen={}; return { log, tick(dt){ cool-=dt; stop(); if(G.mode!=='play'||F.cut) return; const f=F.foe(); if(!f){ if(P.item&&F.aimAt){ if(cool<=0){ F.press('atk'); cool=1; } return; } if(G.stage===1) go(0,4); else if(G.stage>=2&&P.item){ F.press('atk'); } return; }
+    const m=f.mode+':'+(f.name||''); if(f.mode!==lastMode){ log.push(T()+' '+f.kind+' '+f.mode); lastMode=f.mode; } if(f.clip&&f.name!==last){ last=f.name; seen[f.name]=(seen[f.name]||0)+1; want=null; react=Math.random()<skill?1:0; } if(!f.clip) last='';
+    const d=Math.hypot(f.pos.x-P.p.x,f.pos.z-P.p.z); if(f.mode==='doom'){ if(d>4.5) go(f.pos.x,f.pos.z); else if(cool<=0){ F.press('grab'); cool=.4; } return; }
+    if(f.mode==='kneel'){ if((f.hh||0)>=2){ const a=Math.atan2(P.p.x-f.pos.x,P.p.z-f.pos.z); if(d<7) go(P.p.x+Math.sin(a)*3,P.p.z+Math.cos(a)*3); return; } if(d>6.5) go(f.pos.x,f.pos.z); else if(cool<=0){ F.press('atk'); cool=.1; } return; }
+    if(f.mode!=='fight') return; const c=f.clip,g=c&&(c.ev.find(e=>e[1]==='glint')||[0])[0], im=c&&(c.ev.find(e=>/impact|^palm|^stomp|sweepOn|breathOn|landing/.test(e[1]))||[0])[0];
+    if(c&&react&&im&&f.ct<im+.02&&f.ct>im-.38&&f.name!=='flinch'){ if(o.catch&&(f.name==='palm'||f.name==='slam2')){ F.press('grab'); react=0; return; } const a=Math.atan2(P.p.x-f.pos.x,P.p.z-f.pos.z), s=f.name==='smash'||f.name==='breath'?1.45:.1, side=Math.random()<.5?-1:1; if(P.st!=='roll'){ go(P.p.x+Math.sin(a+s*side)*4,P.p.z+Math.cos(a+s*side)*4); if(f.ct>im-.26) { F.press('dodge'); react=0; } } return; }
+    const q=F.near(f,{ x:P.p.x,y:1.2,z:P.p.z }); if(c&&g&&f.ct<im&&react){ if(q.d<3.5){ const a=Math.atan2(P.p.x-f.pos.x,P.p.z-f.pos.z); go(P.p.x+Math.sin(a+.6),P.p.z+Math.cos(a+.6),.7); } return; }
+    if(P.item){ if(d<11&&cool<=0){ F.press('atk'); cool=.5; } else go(f.pos.x,f.pos.z); return; } if(o.items&&F.hint&&F.hint.k&&cool<=0){ F.press('grab'); cool=.6; return; }
+    if(q.d>2.4) go(q.p.x,q.p.z); else if(cool<=0){ F.press('atk'); cool=.09; } }, seen }; };

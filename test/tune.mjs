@@ -1,0 +1,5 @@
+// 用假的帧时间模型试画质自适应：node test/tune.mjs
+import { Tune } from '../web/tune.js';
+const Q=(c,v=16.7)=>Math.max(v,c), S=(c,v=16.7)=>Math.ceil(c/v-1e-6)*v; let sd=7; const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const M={ '60帧很稳':()=>16.7,'120赫兹很快':()=>8.3,'系统锁30帧':()=>33.4,'显卡差一点':(k,l)=>Q(4+(l?21:26)*k*k),'显卡差一点(严格垂直同步)':(k,l)=>S(4+(l?21:26)*k*k),'显卡差很多':(k,l)=>Q(8+(l?62:80)*k*k),'显卡差很多(严格垂直同步)':(k,l)=>S(8+(l?62:80)*k*k),'卡在顶点或CPU':(k,l)=>l?20:28,'偶尔卡顿':()=>rnd()<.04?130:16.7,'开打后变慢':(k,l,n)=>Q((n<900?6:12)+(n<900?8:22)*k*k),'锁30帧后又真变慢':(k,l,n)=>n<1500?33.4:Math.max(33.4,10+50*k*k) };
+for(const [name,f] of Object.entries(M)){ const t=new Tune(); let ms=0,L=[],blur=0; for(let n=0;n<6000;n++){ const x=f(t.k,t.lite,n); ms+=x; if(t.k<.98) blur+=x; if(t.feed(x)) L.push(`${(ms/1000).toFixed(0)}s:${t.k.toFixed(2)}${t.lite?'省':''}`); } console.log(name.padEnd(16),'→ 最后',t.k.toFixed(2),t.lite?'省':'原',f(t.k,t.lite,6000).toFixed(1)+'ms','| 变化',L.length,'次',L.slice(0,12).join(' '),L.length>12?'…':'','| 不清晰的时间占',(blur/ms*100).toFixed(0)+'%'); }

@@ -1,0 +1,12 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"/web/vendor/three.module.js","three/addons/":"/web/vendor/jsm/","three/examples/jsm/":"/web/vendor/jsm/","postprocessing":"/web/vendor/pp.js","n8ao":"/web/vendor/n8ao.js"}}</script>
+<script type="module">
+import * as T from 'three'; import * as G from '/web/gfx.js'; window.T=T; window.G=G;
+const R=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true}); R.setSize(innerWidth,innerHeight); R.toneMapping=T.ACESFilmicToneMapping; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; window.R=R;
+const S=new T.Scene(); S.background=new T.Color(0x18202c); window.S=S; const C=new T.PerspectiveCamera(35,innerWidth/innerHeight,.05,200); window.C=C;
+{ const e=new T.Scene(),b=new T.Mesh(new T.SphereGeometry(10,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){vec3 d=normalize(v);float s=smoothstep(-.3,.6,d.y);vec3 c=mix(vec3(.10,.10,.11),vec3(.22,.32,.52),s);c+=vec3(1.6,.7,.2)*pow(max(dot(d,normalize(vec3(-.8,.05,-.5))),0.),12.);c+=vec3(1.5,1.9,2.6)*pow(max(dot(d,normalize(vec3(.6,.6,.3))),0.),40.);gl_FragColor=vec4(c,1.);}'})); e.add(b); S.environment=new T.PMREMGenerator(R).fromScene(e,.02).texture; S.environmentIntensity=.8; }
+const M=new T.DirectionalLight(0xbcd0ff,3.2); M.position.set(-4,7,5); M.castShadow=true; M.shadow.mapSize.set(2048,2048); Object.assign(M.shadow.camera,{left:-6,right:6,top:10,bottom:-6,near:.1,far:40}); M.shadow.bias=-.0004; M.shadow.normalBias=.02; S.add(M); window.M=M; const L=new T.PointLight(0xff8a3a,30,20); L.position.set(3,2.2,-2.5); S.add(L); window.L=L;
+const f=new T.Mesh(new T.PlaneGeometry(60,60).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x8a93a0,roughness:.9})); f.receiveShadow=true; S.add(f);
+window.shot=(cam,at,fov)=>{ C.position.set(...cam); C.fov=fov||35; C.updateProjectionMatrix(); C.lookAt(...at); R.render(S,C); };
+await import('/test/'+(new URLSearchParams(location.search).get('m'))+'.js'); window.ready=true;
+</script>
