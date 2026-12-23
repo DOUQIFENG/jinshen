@@ -72,13 +72,13 @@ node test/sounds.mjs、node test/mix.mjs                      音量和混音
 
 ## 更新网页
 
-网址是 https://douqifeng.github.io/jinshen/ 。GitHub 的网页设置选 `main` 或 `gh-pages` 都能玩：`main` 根目录的 `index.html` 是 `web/index.html` 加一行 `<base>`，`gh-pages` 的内容就是 `web/`。改完提交前先重做入口页，再两个分支一起推：
+网址是 https://douqifeng.github.io/jinshen/ 。GitHub 的网页设置选 `main` 或 `gh-pages` 都能玩：`main` 根目录的 `index.html` 从 `web/` 里读文件，`gh-pages` 的内容就是 `web/`。改完提交以后：
 
 ```
-sed 's#<meta charset="utf-8">#<meta charset="utf-8">\n<base href="./web/">#' web/index.html > index.html
-git subtree split --prefix web -b gh-pages
-git push origin main gh-pages
+sh tools/publish.sh
 ```
+
+它给每个文件的地址加上内容指纹（`tools/stamp.py`），重做两个入口页，再把两个分支一起推上去。
 
 ## 约定
 
