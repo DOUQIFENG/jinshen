@@ -41,37 +41,45 @@ export function coarse(g,flip=false){ const x=g.userData.cx; if(!x) return null;
 export function mirror(g){ const q=g.clone(); q.userData=g.userData; for(const k of ['position','normal']){ const a=q.attributes[k].array; for(let i=0;i<a.length;i+=3) a[i]=-a[i]; } const x=q.index.array; for(let i=0;i<x.length;i+=3){ const t=x[i+1]; x[i+1]=x[i+2]; x[i+2]=t; } q.computeBoundingSphere(); q.computeBoundingBox(); q.flip=true; return q; }
 export const geos=(p,mir=[])=>{ const o={}; for(const [k,g] of Object.entries(p)){ if(k[0]==='_') continue; o[k]=g; if(mir.includes(k.split('#')[0])) o[k+'-']=mirror(g); } return o; };
 // 金刚像、石件通用材质：每个实例用颜色传 (裂纹进度, 积雪, 受击发亮, 溶解)
-export const U={ time:{value:0}, snow:{value:1}, glow:{value:new T.Color(2.6,1.15,.22)} };
+export const U={ time:{value:0}, fill:{value:.05}, snow:{value:1}, glow:{value:new T.Color(2.6,1.15,.22)} };
 // 防止个别像素亮到溢出
-export function cap(m,v=40){ const f=m.onBeforeCompile; m.onBeforeCompile=(s,r)=>{ if(f) f.call(m,s,r); s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight=min(max(outgoingLight,vec3(0.)),vec3(${v.toFixed(1)}));\n#include <opaque_fragment>`); }; return m; }
-export function clay({map,normalMap,orm,glow,rough=1,env=1}){
-  const m=new T.MeshStandardMaterial({map,normalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm,metalness:1,roughness:rough,envMapIntensity:env}); m.userData.glow=glow||U.glow;
-  m.onBeforeCompile=s=>{ s.uniforms.uT=U.time; s.uniforms.uG=m.userData.glow; s.uniforms.uSn=U.snow;
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp,vWn;').replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
-      vec4 wq=vec4(transformed,1.); vec3 wn=objectNormal;
+export function cap(m,v=40,key=''){ const f=m.onBeforeCompile, k='cap'+v+key+(Object.hasOwn(m,'customProgramCacheKey')?m.customProgramCacheKey():f?f.toString():''); m.customProgramCacheKey=()=>k; m.onBeforeCompile=(s,r)=>{ if(f) f.call(m,s,r); s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight=min(max(outgoingLight,vec3(0.)),vec3(${v.toFixed(1)}));\n#include <opaque_fragment>`); }; return m; }
+export function clay({map,normalMap,orm,glow,rough=1,env=1,scars=0}){
+  const m=new T.MeshStandardMaterial({map,normalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm,metalness:1,roughness:rough,envMapIntensity:env}); m.userData.glow=glow||U.glow; if(scars) m.userData.sc=new Scars(scars);
+  m.onBeforeCompile=s=>{ s.uniforms.uT=U.time; s.uniforms.uG=m.userData.glow; s.uniforms.uSn=U.snow; const K=m.userData.sc; if(K){ s.uniforms.uSc=K.u; s.uniforms.uSi=K.v; }
+    s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>\nvarying vec3 vWp,vWn;${K?' varying vec3 vLp; flat varying float vId;':''}`).replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+${K?'      vLp=position; vId=getIndirectIndex(gl_DrawID);\n':''}      vec4 wq=vec4(transformed,1.); vec3 wn=objectNormal;
       #ifdef USE_BATCHING
         wq=batchingMatrix*wq; wn=mat3(batchingMatrix)*wn;
       #endif
       vWp=(modelMatrix*wq).xyz; vWn=mat3(modelMatrix)*wn;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vWp,vWn; uniform float uT,uSn; uniform vec3 uG; float snowK,crk;
+      varying vec3 vWp,vWn; uniform float uT,uSn; uniform vec3 uG; float snowK,crk,scM=0.,scH=0.,scC=0.,scE=0.,scR=0.;${K?` varying vec3 vLp; flat varying float vId; uniform vec4 uSc[${K.n}],uSi[${K.n}];`:''}
       float h3(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-      float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
-     .replace('#include <color_fragment>',`if(vColor.a<.99){ float ig=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(ig>vColor.a) discard; }`)
+      float n3(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+      vec3 hitGlow(float b,float r){ return b>=2.?vec3(.22,.62,1.)*(b-2.)*(.10+1.5*r*r):b<.4?vec3(1.,.62,.30)*b*(.10+1.35*pow(r,2.2)):vec3(1.,.58,.26)*b*(.012+.85*pow(r,4.)); } // 小值：石件能抓的提示；中间：被打中；2 以上：这一掌能接
+      vec3 bmp(vec3 p,vec3 N,float h){ vec3 dx=dFdx(p),dy=dFdy(p),a=cross(dy,N),b=cross(N,dx); float t=dot(dx,a); return normalize(abs(t)*N-sign(t)*(dFdx(h)*a+dFdy(h)*b)+vec3(1e-7)); }`)
+     .replace('#include <color_fragment>',`float al=vColor.a*smoothstep(.75,2.1,vViewPosition.z); if(al<.99){ float ig=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(ig>al) discard; }`)
      .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','crk=mapN.z*.5+.5; mapN.z=sqrt(max(.02,1.-dot(mapN.xy,mapN.xy))); mapN.xy*=normalScale;')+`
         vec3 wN=normalize(inverseTransformDirection(normal,viewMatrix)); float sn=n3(vWp*3.)*.5+n3(vWp*9.)*.3+n3(vWp*31.)*.2;
         snowK=vColor.g*uSn*smoothstep(.42,.70,wN.y*.8+normalize(vWn).y*.35+sn*.42-.16); normal=normalize(mix(normal,normalize((viewMatrix*vec4(normalize(vWn),0.)).xyz),snowK*.75));
+        ${K?`{ float nz=-1.; for(int i=0;i<${K.n};i++){ if(abs(vId-uSi[i].x)>.5) continue; float R=uSc[i].w,d=length(vLp-uSc[i].xyz); if(d>R*3.4) continue; if(nz<0.) nz=n3(vLp*6.5)*.55+n3(vLp*17.)*.30+n3(vLp*41.)*.15; float e=d/R+(nz-.5)*1.5, k=1.-smoothstep(.72,.86,e); scM=max(scM,k); scE=max(scE,k*(1.-smoothstep(.25,.78,e))); scR=max(scR,smoothstep(.60,.70,e)*k); float far=1.-smoothstep(.4,3.2,d/R+(nz-.5)*.8); scC=max(scC,far*uSi[i].z); scH=max(scH,uSi[i].y*far); }
+          if(scM>.001){ float g=n3(vLp*23.); scR*=1.-smoothstep(.12,.30,scE); normal=bmp(-vViewPosition,normal,-.034*scM-.055*scE+.020*g*scM); vec3 cl=mix(vec3(.20,.115,.062),vec3(.44,.29,.165),nz)*(.50+.85*g)*(1.-.62*scE); cl=mix(cl,vec3(.66,.58,.46),scR*.85); diffuseColor.rgb=mix(diffuseColor.rgb,cl,scM); snowK*=1.-scM; } diffuseColor.rgb*=1.-.80*(1.-scM)*smoothstep(1.02-.95*scC-.08,1.02-.95*scC+.05,crk)*step(.02,scC); }`:''}
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.86,.94),snowK);`)
-     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n').replace('#include <lights_physical_fragment>','roughnessFactor=max(mix(roughnessFactor,.86,snowK),.26); metalnessFactor*=1.-snowK;\n#include <lights_physical_fragment>')
-     .replace('#include <emissivemap_fragment>',`float th=1.04-.92*vColor.r, gl=smoothstep(th-.10,th+.06,crk)*step(.004,vColor.r)*(1.-snowK); float fl=.78+.22*sin(uT*5.+vWp.y*2.+vWp.x*3.)*sin(uT*2.3+vWp.z*2.);
-        totalEmissiveRadiance=uG*gl*(.35+1.3*vColor.r)*fl+vec3(1.,.62,.30)*vColor.b*(.35+.65*pow(max(0.,1.-abs(dot(normalize(vViewPosition),normal))),1.5));`); };
-  return cap(m); }
+     .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n').replace('#include <lights_physical_fragment>','roughnessFactor=max(mix(roughnessFactor,.9,max(snowK,scM)),.26); metalnessFactor*=1.-max(snowK,scM);\n#include <lights_physical_fragment>')
+     .replace('#include <emissivemap_fragment>',`float cR=max(vColor.r,min(.97,scH*.95)), th=1.04-.92*cR, gl=smoothstep(th-.10,th+.06,crk)*step(.004,cR)*(1.-snowK); float fl=.78+.22*sin(uT*5.+vWp.y*2.+vWp.x*3.)*sin(uT*2.3+vWp.z*2.);
+        totalEmissiveRadiance=uG*gl*(.35+1.3*vColor.r+2.4*scH)*fl+uG*scH*scH*(.62*scM+.030)+hitGlow(vColor.b,max(0.,1.-abs(dot(normalize(vViewPosition),normal))));`); };
+  return cap(m,40,'clay'+scars); }
+// 命中留下的坑：每块石胎的局部坐标，跟着那一段走。u=(x,y,z,半径) v=(实例号,余热,裂纹,-)
+export class Scars{ constructor(n){ this.n=n; this.i=0; const f=()=>({ value:Array.from({ length:n },()=>new T.Vector4(0,0,0,0)) }); this.u=f(); this.v=f(); for(const q of this.v.value) q.x=-9; }
+  add(id,p,r,crack=.5,heat=1){ const u=this.u.value,v=this.v.value; for(let k=0;k<this.n;k++) if(v[k].x===id&&Math.hypot(u[k].x-p.x,u[k].y-p.y,u[k].z-p.z)<u[k].w*.75){ u[k].w=Math.min(Math.max(u[k].w,r)*1.12,r*1.7); v[k].y=heat; v[k].z=Math.min(.9,v[k].z+crack*.4); return; } const k=this.i=(this.i+1)%this.n; u[k].set(p.x,p.y,p.z,r); v[k].set(id,heat,crack,0); }
+  del(id){ for(const q of this.v.value) if(q.x===id) q.x=-9; } clear(){ for(const q of this.v.value) q.x=-9; } update(dt){ for(const q of this.v.value) if(q.y>0) q.y=Math.max(0,q.y-dt*(.5+q.y*2.6)); } }
 // 一个大批次：若干几何体，每个实例自己的矩阵和颜色参数。投影子时临时换成粗模
 export class Batch{
-  constructor(geos,mat,maxInst){ let v=0,i=0; const C={}; for(const [k,g] of Object.entries(geos)){ v+=g.attributes.position.count; i+=g.index.count; const c=coarse(g,g.flip); if(c){ C[k]=c; v+=c.attributes.position.count; i+=c.index.count; } } const M=this.m=new T.BatchedMesh(maxInst,v,i,mat); M.castShadow=M.receiveShadow=true; M.frustumCulled=false; M.sortObjects=false; this.g={}; const lo=[]; for(const [k,g] of Object.entries(geos)){ const id=this.g[k]=M.addGeometry(g); lo[id]=C[k]?M.addGeometry(C[k]):id; } this.free=[]; this.n=0; this.max=maxInst;
+  constructor(geos,mat,maxInst){ let v=0,i=0; const C={}; for(const [k,g] of Object.entries(geos)){ v+=g.attributes.position.count; i+=g.index.count; const c=coarse(g,g.flip); if(c){ C[k]=c; v+=c.attributes.position.count; i+=c.index.count; } } const M=this.m=new T.BatchedMesh(maxInst,v,i,mat); M.castShadow=M.receiveShadow=true; M.frustumCulled=false; M.sortObjects=false; this.g={}; this.src=geos; this.sc=mat.userData.sc||null; const lo=[]; for(const [k,g] of Object.entries(geos)){ const id=this.g[k]=M.addGeometry(g); lo[id]=C[k]?M.addGeometry(C[k]):id; } this.free=[]; this.n=0; this.max=maxInst;
     const I=M._instanceInfo, sv=[], f=M.onBeforeShadow; M.onBeforeShadow=function(...a){ for(let i=0;i<I.length;i++){ const q=I[i]; sv[i]=q.geometryIndex; q.geometryIndex=lo[sv[i]]??sv[i]; } f.apply(M,a); for(let i=0;i<I.length;i++) I[i].geometryIndex=sv[i]; }; }
   add(k,r=0,g=0,b=0,a=1){ let i; if(this.free.length){ i=this.free.pop(); this.m.setGeometryIdAt(i,this.g[k]); this.m.setVisibleAt(i,true); } else { if(this.n>=this.max) return -1; i=this.m.addInstance(this.g[k]); this.n++; } this.set(i,r,g,b,a); return i; }
-  geo(i,k){ this.m.setGeometryIdAt(i,this.g[k]); } set(i,r,g,b,a=1){ this.m.setColorAt(i,Batch.c.set(r,g,b,a)); } mat(i,m){ this.m.setMatrixAt(i,m); } show(i,v){ this.m.setVisibleAt(i,v); } del(i){ if(i<0) return; this.m.setVisibleAt(i,false); this.free.push(i); } }
+  geo(i,k){ this.m.setGeometryIdAt(i,this.g[k]); } set(i,r,g,b,a=1){ this.m.setColorAt(i,Batch.c.set(r,g,b,a)); } mat(i,m){ this.m.setMatrixAt(i,m); } show(i,v){ this.m.setVisibleAt(i,v); } del(i){ if(i<0) return; this.m.setVisibleAt(i,false); this.free.push(i); this.sc?.del(i); } }
 Batch.c=new T.Vector4();
 // 只在投影子那一遍出现的网格：正常画面里一个三角形也不画
 export function shadowOnly(m){ const o=m.geometry,g=m.geometry=new T.BufferGeometry(); for(const k in o.attributes) g.setAttribute(k,o.attributes[k]); g.setIndex(o.index); g.boundingSphere=o.boundingSphere; m.castShadow=true; m.onBeforeShadow=()=>g.setDrawRange(0,Infinity); m.onBeforeRender=()=>g.setDrawRange(0,0); return m; }

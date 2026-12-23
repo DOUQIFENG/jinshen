@@ -6,6 +6,10 @@ export class UI{
   say(text,sec=3,who='',big=false){ this.q.length=0; this.show(text,sec,who,big); } add(text,sec=3,who=''){ if(this.t<=0) this.show(text,sec,who); else this.q.push([text,sec,who]); }
   show(text,sec,who='',big=false){ this.who.textContent=who; this.sp.textContent=text; this.sub.classList.toggle('big',big); this.sub.classList.remove('on'); void this.sub.offsetWidth; this.sub.classList.add('on'); this.t=sec; }
   hush(){ this.q.length=0; this.t=0; this.sub.classList.remove('on'); }
+  // 连击数：两下起显示，越打越红
+  combo(n,lv=0){ const e=this.ce||(this.ce=$('#combo')), b=this.cn||(this.cn=e.firstElementChild); if(n<2){ e.classList.remove('on'); return; } b.textContent=n; e.classList.toggle('hot',n>=8); e.classList.toggle('max',n>=20); e.classList.add('on'); this.again(e,'pop'); }
+  again(e,c){ e.classList.remove(c); void e.offsetWidth; e.classList.add(c); }
+  bump(){ this.again($('#boss'),'bump'); }
   tip(h){ const e=$('#tip'); if(this.tp===h) return; this.tp=h; e.classList.toggle('on',!!h); if(h) e.innerHTML=h; }
   key(a){ return this.touch?{ atk:'打',grab:'抓',dodge:'闪' }[a]:{ atk:'左键 / J',grab:'右键 / K',dodge:'空格' }[a]; }
   hud(v){ document.body.classList.toggle('hud',v); } cine(v){ document.body.classList.toggle('cine',v); }
