@@ -67,9 +67,10 @@ node test/sounds.mjs、node test/mix.mjs                      音量和混音
 
 ## 更新网页
 
-网页放在 `gh-pages` 分支，内容就是 `web/`。改完提交到 `main` 后：
+网址是 https://douqifeng.github.io/jinshen/ 。GitHub 的网页设置选 `main` 或 `gh-pages` 都能玩：`main` 根目录的 `index.html` 是 `web/index.html` 加一行 `<base>`，`gh-pages` 的内容就是 `web/`。改完提交前先重做入口页，再两个分支一起推：
 
 ```
+sed 's#<meta charset="utf-8">#<meta charset="utf-8">\n<base href="./web/">#' web/index.html > index.html
 git subtree split --prefix web -b gh-pages
 git push origin main gh-pages
 ```
