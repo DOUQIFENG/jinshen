@@ -2,9 +2,9 @@
 import ctypes as C, numpy as np, os
 from skimage import measure
 L = C.CDLL(os.path.join(os.path.dirname(__file__), '../build/libsdf.so'))
-PD = np.dtype([('type','i4'),('op','i4'),('mat','i4'),('pad','i4'),('k','f4'),('m','f4',12),('p','f4',8)])
+PD = np.dtype([('type','i4'),('op','i4'),('mat','i4'),('pad','i4'),('k','f4'),('m','f4',12),('p','f4',12)])
 fp = lambda a: a.ctypes.data_as(C.c_void_p)
-ELL, CONE, BOX, TOR, CYL, PLANE, CLOTH = range(7)
+ELL, CONE, BOX, TOR, CYL, PLANE, CLOTH, MUS = range(8)
 ADD, SUB, INT, PAINT, GROOVE, RIDGE, SWELL = range(7)
 def rx(a): a=np.radians(a); c,s=np.cos(a),np.sin(a); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
 def ry(a): a=np.radians(a); c,s=np.cos(a),np.sin(a); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
@@ -18,8 +18,9 @@ class Sculpt:
     def __init__(s): s.P=[]; s.T=[(np.eye(3),np.zeros(3))]
     def push(s,t=(0,0,0),r=(0,0,0)): R0,t0=s.T[-1]; s.T.append((R0@eul(r), R0@np.asarray(t,float)+t0)); return s
     def pop(s): s.T.pop(); return s
-    def add(s,ty,c,R,p,k=.02,mat=0,op=ADD,mir=False,h=0,w=0,rgh=0):
-        R0,t0=s.T[-1]; Rw=R0@R; tw=R0@np.asarray(c,float)+t0; pp=np.zeros(8,'f4'); pp[:len(p)]=p
+    def add(s,ty,c,R,p,k=.02,mat=0,op=ADD,mir=False,h=0,w=0,rgh=0,lim=None):
+        R0,t0=s.T[-1]; Rw=R0@R; tw=R0@np.asarray(c,float)+t0; pp=np.zeros(12,'f4'); pp[:len(p)]=p
+        if lim is not None: pp[8:12]=lim
         if op in(GROOVE,RIDGE,SWELL): pp[6]=h; pp[7]=w
         for fl in ((1,-1) if mir else (1,)):
             Ri=Rw.T@np.diag([fl,1,1]); q=np.zeros((),PD); q['type']=ty; q['op']=op; q['mat']=mat; q['k']=k; q['pad']=int(rgh*1000); q['m']=np.hstack([Ri,(-Rw.T@tw)[:,None]]).astype('f4').ravel(); q['p']=pp; s.P.append(q)
@@ -34,6 +35,11 @@ class Sculpt:
     def tor(s,c,R,r,rot=(0,0,0),sy=1,zs=1,**o): return s.add(TOR,c,eul(rot),[R,r,sy,1/zs**2],**o)
     def cyl(s,c,r1,r2,h,rr=.01,rot=(0,0,0),zs=1,**o): return s.add(CYL,c,eul(rot),[r1,r2,h,rr,1/zs**2],**o)
     def cloth(s,c,r1,r2,h,n=9,dp=.02,tw=.3,zs=1,wall=0,rot=(0,0,0),**o): return s.add(CLOTH,c,eul(rot),[r1,r2,h,n,dp,tw,zs,wall],**o)
+    def mus(s,a,c,b,r,n=None,zs=1.,pk=.45,**o):
+        """纺锤肌肉：a 起点，c 止点，b 是中段往外鼓出去的向量，r=(起,肚,止) 半径，n 是被压扁的方向"""
+        a=np.asarray(a,float); c=np.asarray(c,float); b=(a+c)/2+2*np.asarray(b,float)-a; d=c-a; h=np.linalg.norm(d); y=d/h
+        if n is None: n=np.cross(d,b); n=n if np.linalg.norm(n)>1e-6 else np.cross(y,[.3,.2,.9])
+        n=np.asarray(n,float); z=n-(n@y)*y; z/=np.linalg.norm(z); R=np.stack([np.cross(y,z),y,z],1); q=R.T@b; return s.add(MUS,a,R,[h,*r,zs,pk,0,0,*q],**o)
     def plane(s,n,o,**k): n=np.asarray(n,float); n=n/np.linalg.norm(n); return s.add(PLANE,(0,0,0),np.eye(3),[*n,float(n@np.asarray(o,float))],**k)
     def arr(s): return np.array(s.P,PD)
     def field(s,p):
@@ -60,11 +66,11 @@ def simplify(v,f,n):
     import fast_simplification as Q
     if len(f)<=n: return v,f
     a,b=Q.simplify(v.astype('f4'),f.astype('i4'),target_reduction=1-n/len(f),agg=4); return a.astype('f4'),b.astype('i4')
-def unwrap(meshes,res,pad=4,rot=True,scale=None):
-    """多个网格展到同一张图：返回 [(v,n,uv,f,orig)]"""
+def unwrap(meshes,res,pad=4,rot=True,scale=None,warp=None):
+    """多个网格展到同一张图：返回 [(v,n,uv,f,orig)]；warp 把要多分像素的地方先放大再展"""
     import xatlas
     A=xatlas.Atlas()
-    for i,(v,f) in enumerate(meshes): A.add_mesh((v*(scale[i] if scale else 1)).astype('f4'),f.astype('u4'),vnorm(v,f))
+    for i,(v,f) in enumerate(meshes): A.add_mesh((((warp[i](v) if warp and warp[i] else v))*(scale[i] if scale else 1)).astype('f4').copy(order='C'),f.astype('u4'),vnorm(v,f))
     c=xatlas.ChartOptions(); c.max_iterations=2; c.normal_deviation_weight=1.5; c.max_cost=3.; o=xatlas.PackOptions(); o.resolution=res; o.padding=pad; o.bilinear=True; o.rotate_charts=True; o.create_image=False; A.generate(c,o); out=[]
     for i,(v,f) in enumerate(meshes): vm,idx,uv=A[i]; n=vnorm(v,f); out.append((v[vm].astype('f4'),n[vm],uv.astype('f4').copy(order='C'),idx.astype('i4').copy(order='C'),vm))
     return out,(A.width,A.height,A.utilization)

@@ -14,6 +14,8 @@ export class Phys{
   trim(n){ for(let k=0;k<n;k++){ let j=this.L.findIndex(o=>!o.big&&!o.die&&!o.keep); if(j<0) j=this.L.findIndex(o=>!o.die&&!o.keep); if(j<0) return; this.L[j].die=.6; } }
   clear(){ for(const o of this.L.slice()){ if(o.b) o.b.del(o.i); this.remove(o); } this.hits.length=0; }
   // 把一片地方清出来（过场用）
+  // 两点之间有没有东西挡着
+  open(a,b){ const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],l=Math.hypot(x,y,z)||1; try{ return !this.w.castRay(new this.R.Ray({ x:a[0],y:a[1],z:a[2] },{ x:x/l,y:y/l,z:z/l }),l,true,2); }catch{ return true; } }
   sweep(x,z,r){ for(const o of this.L){ if(!o.body||o.keep||o.die!==undefined) continue; const t=o.body.translation(); if(Math.hypot(t.x-x,t.z-z)<r+o.r){ o.die=.35; o.still=false; } } }
   kinBall(r){ const b=this.w.createRigidBody(this.R.RigidBodyDesc.kinematicPositionBased().setTranslation(0,-50,0)); this.w.createCollider(this.R.ColliderDesc.ball(r).setCollisionGroups(G_KIN).setFriction(.3),b); return { b,r,set(p){ b.setNextKinematicTranslation(p); },put(p){ b.setTranslation(p,true); } }; }
   // 冲击波：推开范围里的碎块

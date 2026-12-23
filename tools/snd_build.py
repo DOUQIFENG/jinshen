@@ -52,6 +52,29 @@ def clay2(): return clay(23,.34,34,0)
 def clay3(): return clay(37,.42,46,1)
 @snd
 def clay4(): x=clay(41,.6,80,1); return rev(x,.7,.22,4,300,5000)
+# 命中的“脆”劲：能量集中在 600～5000 赫兹，手机喇叭也放得出来
+def smack(seed,d,body,top,k2=.45):
+    n=int((d*8+.06)*SR); t=np.arange(n)/SR; a=bp(noise(n,seed),1800,9500)*np.exp(-t/.0022)*2.1; b=bp(noise(n,seed+1),620,top)*np.exp(-t/d)*1.7; f=body*(1+1.2*np.exp(-t/.006)); c=np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t/(d*1.15))
+    x=dist((a+b+c)*np.clip(t/.0004,0,1),2.6); k=int(.011*SR); y=x.copy(); y[k:]+=x[:-k]*k2; return fo(y,.02,.0003)
+@snd
+def smack1(): return smack(401,.015,540,4600)
+@snd
+def smack2(): return smack(411,.024,430,4200)
+@snd
+def smack3(): return rev(smack(421,.038,335,3800,.55),.6,.22,31,350,5200)
+# 爪子撕过泥胎：四道错开几毫秒的刮响
+def claw(seed,d,hi):
+    r=np.random.default_rng(seed); b=np.zeros(int((d+.28)*SR))
+    for i in range(4): l=d*r.uniform(.72,1); y=nz(sweepbp(l,800,hi*r.uniform(.8,1.1),seed+i,.14),1); q=T(l)[:len(y)]; add(b,y*(.45+.55*np.abs(S.sawtooth(2*np.pi*(88+37*i)*q))),i*.008,.75)
+    add(b,grains(d+.12,26,seed+9,(1500,6500),(.001,.006),1.5,.5),.012); return dist(b*1.5,1.6)
+@snd
+def claw1(): return claw(431,.13,5200)
+@snd
+def claw2(): return claw(441,.16,4300)
+# 重击：断裂声加长尾巴
+@snd
+def krak():
+    b=np.zeros(int(1.3*SR)); add(b,smack(451,.045,300,3600,.6),0,1.1); add(b,stone(453,.62),.004,.75); add(b,clay(455,.5,70,1),.010,.7); add(b,thump(120,34,.22,3.2,.05),0,.55); add(b,knock(.10,457,520,210,220,1100),0,.8); add(b,grains(.9,70,459,(500,4200),(.002,.016),1.7,.55),.03); return rev(b,1.1,.3,33,250,4600)
 def wood(seed):
     b=np.zeros(int(.5*SR)); r=np.random.default_rng(seed)
     for f,g,d in ((r.uniform(170,230),1,.05),(r.uniform(420,520),.7,.03),(r.uniform(900,1200),.4,.015)): q=T(.3); add(b,np.sin(2*np.pi*f*q)*np.exp(-q/d),0,g)
@@ -265,6 +288,11 @@ def riser(): t=T(2.2); u=t/2.2; return fo((sweepbp(2.2,120,1800,770,.97)+sweep(5
 def enc(x,k): x=nz(x,.93); e=lameenc.Encoder(); e.set_bit_rate(k); e.set_in_sample_rate(SR); e.set_out_sample_rate(SR if k>=80 else 32000); e.set_channels(1); e.set_quality(3); p=(x*32767).astype('<i2').tobytes(); return e.encode(p)+e.flush()
 def job(n): x=np.nan_to_num(SND[n]()); x=x-x.mean() if n not in('drone',) else x; return n,bytes(enc(x,112 if n in('drumA','drumB') else 80 if n in('lull','lullB','choir','bell','gong') else 72)),len(x)/SR,x[::max(1,len(x)//400)][:400].tolist()
 if __name__=='__main__':
+    import sys
+    if len(sys.argv)>1:   # 只重做点名的几个，直接写进 web/snd
+        L=json.load(open('web/snd/list.json'))
+        for n in sys.argv[1:]: _,m,d,_=job(n); open(f'web/snd/{n}.mp3','wb').write(m); L['names']+=[] if n in L['names'] else [n]; print(n,round(d,2),'s',len(m)//1024,'KB')
+        json.dump(L,open('web/snd/list.json','w'),separators=(',',':')); sys.exit()
     with ProcessPoolExecutor(4) as ex: R=list(ex.map(job,list(SND)))
     b=bytearray(); J={}
     for n,m,d,_ in R: J[n]=[len(b),len(m),round(d,3)]; b+=m

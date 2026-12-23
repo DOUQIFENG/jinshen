@@ -3,14 +3,20 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
-typedef struct { int type, op, mat, pad; float k; float m[12]; float p[8]; } Prim;
+typedef struct { int type, op, mat, pad; float k; float m[12]; float p[12]; } Prim;
 static inline float len3(float x,float y,float z){return sqrtf(x*x+y*y+z*z);}
 static inline float cl(float v,float a,float b){return v<a?a:v>b?b:v;}
+// 二次贝塞尔上离 (x,y,z) 最近的参数；起点原点，控制点 b，终点 (0,h,0)
+static float bezt(double x,double y,double z,double bx,double by,double bz,double h){
+  double ux=-2*bx,uy=h-2*by,uz=-2*bz,bb=ux*ux+uy*uy+uz*uz; if(bb<1e-4*h*h){ double t=y/h; return t<0?0:t>1?1:t; }
+  double kk=1/bb,kx=kk*(bx*ux+by*uy+bz*uz),ky=kk*(2*(bx*bx+by*by+bz*bz)-(x*ux+y*uy+z*uz))/3,kz=-kk*(x*bx+y*by+z*bz); double p=ky-kx*kx,q=kx*(2*kx*kx-3*ky)+kz,H=q*q+4*p*p*p;
+  if(H>=0){ double s=sqrt(H),t=cbrt((s-q)*.5)+cbrt((-s-q)*.5)-kx; return t<0?0:t>1?1:t; }
+  double s=sqrt(-p),c=q/(p*s*2); c=c<-1?-1:c>1?1:c; double v=acos(c)/3,m=cos(v),n=sin(v)*1.7320508075688772,best=1e9,T=0; for(int i=0;i<2;i++){ double t=(i?-n-m:m+m)*s-kx; t=t<0?0:t>1?1:t; double a=(2*bx+ux*t)*t-x,b=(2*by+uy*t)*t-y,d=(2*bz+uz*t)*t-z,e=a*a+b*b+d*d; if(e<best){best=e;T=t;} } return T; }
 static float dist(const Prim*q,float X,float Y,float Z){
   const float*m=q->m,*p=q->p; float x=m[0]*X+m[1]*Y+m[2]*Z+m[3],y=m[4]*X+m[5]*Y+m[6]*Z+m[7],z=m[8]*X+m[9]*Y+m[10]*Z+m[11];
   switch(q->type){
     case 0:{ // 椭球
-      float a=x/p[0],b=y/p[1],c=z/p[2],k0=sqrtf(a*a+b*b+c*c); float d=a/p[0],e=b/p[1],f=c/p[2],k1=sqrtf(d*d+e*e+f*f); if(k1<1e-6f)return -fminf(p[0],fminf(p[1],p[2])); return k0*(k0-1.f)/k1; }
+      float a=x/p[0],b=y/p[1],c=z/p[2],k0=sqrtf(a*a+b*b+c*c); float d=a/p[0],e=b/p[1],f=c/p[2],k1=sqrtf(d*d+e*e+f*f); if(k1<1e-6f)return -fminf(p[0],fminf(p[1],p[2])); d=k0*(k0-1.f)/k1; if(p[11]>0){ float l=len3(x-p[8],y-p[9],z-p[10])-p[11]; if(l>0)d=fabsf(d)+l; } return d; }   // p8..11：只在这个球里算数，绕布条时不碰到别的肢体
     case 1:{ // 圆台胶囊，沿 y
       float r1=p[0],r2=p[1],h=p[2],qx=sqrtf(x*x+z*z*p[3]); float b=(r1-r2)/h,a=sqrtf(fmaxf(1e-6f,1.f-b*b)),k=qx*-b+y*a; if(k<0)return sqrtf(qx*qx+y*y)-r1; if(k>a*h)return sqrtf(qx*qx+(y-h)*(y-h))-r2; return qx*a+y*b-r1; }
     case 2:{ // 圆角盒
@@ -22,6 +28,8 @@ static float dist(const Prim*q,float X,float Y,float Z){
     case 5: return p[0]*x+p[1]*y+p[2]*z-p[3];
     case 6:{ // 褶皱椭圆柱（布）：沿 y，半径 p0(下) p1(上)，半高 p2，褶数 p3，褶深 p4，扭 p5，zs p6，壁厚 p7(0 为实心)
       float t=cl(y/(2*p[2])+.5f,0,1),r=p[0]+(p[1]-p[0])*t,zz=z/p[6],qx=sqrtf(x*x+zz*zz),a=atan2f(x,zz); float w=sinf(a*p[3]+p[5]*y*3.f+sinf(a*3.f)*1.3f); float dp=p[4]*(1.f-t*.75f)*(w*.6f+.4f*sinf(a*p[3]*2.3f+1.7f+y*2.f)); float d=(qx-r-dp)*.8f,e=fabsf(y)-p[2]; if(p[7]>0)d=fabsf(d)-p[7]; return fminf(fmaxf(d,e),0)+len3(fmaxf(d,0),fmaxf(e,0),0); }
+    case 7:{ // 肌肉：沿二次曲线的纺锤，p0 长 p1 起端 p2 肚 p3 末端半径 p4 法向(z)压扁 p5 肚子位置，控制点 p8..10，p11 端头尖不尖
+      float zs=p[4],zz=z/zs,t=bezt(x,y,zz,p[8],p[9],p[10]/zs,p[0]),u=1-t,cx=2*u*t*p[8],cy=2*u*t*p[9]+t*t*p[0],cz=2*u*t*p[10]/zs,dx=x-cx,dy=y-cy,dz=zz-cz; float v=t<p[5]?t/p[5]:(1-t)/(1-p[5]); v=v*(2-v); float r=(t<p[5]?p[1]:p[3]); r+=(p[2]-r)*v; float Q=sqrtf(dx*dx+dy*dy+dz*dz),k1=sqrtf(dx*dx+dy*dy+dz*dz/(zs*zs)); if(k1<1e-6f)return -r*zs; return (Q-r)*Q/k1; }
   }
   return 1e9f; }
 static float pn(float x,float y,float z);
