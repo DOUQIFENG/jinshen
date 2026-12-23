@@ -4,7 +4,7 @@ python tools/tex.py [名字…]   不写名字就全部重做"""
 import os, sys, numpy as np
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from PIL import Image
-A='web/assets/'; SKIP={'title','plaque','pine','puff','crack','sky'}                         # 小图、带透明的留 WebP
+A='web/assets/'; SKIP={'title','plaque','pine','puff','crack','sky','fan'}                         # 小图、带透明的留 WebP
 def lin(a): return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
 def srgb(a): return np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-9)**(1/2.4)-.055)
 def go(n,half):

@@ -1,6 +1,6 @@
-// 真实触摸事件：左手拖摇杆、右手按键、空白处转视角、两指同时。node test/touch.mjs [W H out]
+// 真实触摸事件：左手拖摇杆、右手按键、空白处转视角、两指同时。node test/touch.mjs [W H out 附加hash]，附加 ,c2 就是第二章
 import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
-const [W=844,H=390,out='to']=process.argv.slice(2), w=+W, h=+H;
+const [W=844,H=390,out='to',tag='']=process.argv.slice(2), w=+W, h=+H;
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
 const cx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,hasTouch:true,isMobile:true}), p=await cx.newPage(), errs=[];
 p.on('pageerror',e=>errs.push('ERR '+e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push('错误 '+m.text().slice(0,200)); });
@@ -12,7 +12,7 @@ const st=()=>p.evaluate(()=>{ const G=game,P=G.F.P,I=G.input||{}; return { m:G.m
 const box=s=>p.evaluate(s=>{ const r=document.querySelector(s).getBoundingClientRect(); return [r.left,r.top,r.width,r.height].map(v=>Math.round(v)); },s), mid=async s=>{ const r=await box(s); return [r[0]+r[2]/2,r[1]+r[3]/2]; };
 const log=(n,o)=>console.log(n.padEnd(12),JSON.stringify(o));
 await p.addInitScript(()=>{ globalThis.PE=[]; for(const t of ['pointerdown','pointerup','pointercancel']) addEventListener(t,e=>PE.push(t.slice(7)+e.pointerId+'@'+(e.target.id||e.target.className||e.target.dataset?.a||e.target.tagName)),true); });
-await p.goto('http://localhost:8123/web/index.html#test,low'); await p.waitForFunction('globalThis.ready===true',null,{timeout:90000}); log('菜单',await st());
+await p.goto('http://localhost:8123/web/index.html#test,low'+tag); await p.waitForFunction('globalThis.ready===true',null,{timeout:90000}); log('菜单',await st());
 await step(1); await p.evaluate(()=>game.render(.016)); await p.screenshot({path:`build/${out}_menu.png`});
 { const [x,y]=await mid('#skip'); await down(1,x,y); await p.waitForTimeout(40); await up(1); await p.waitForTimeout(500); await step(1.2); await p.waitForTimeout(600); await step(.5); log('点跳过',await st()); }
 log('zone',{zone:await box('#zone'),atk:await box('#btns .main'),grab:await box('#btns [data-a=grab]'),dodge:await box('#btns [data-a=dodge]'),pau:await box('#pau')});

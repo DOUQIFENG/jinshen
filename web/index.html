@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>金身</title>
-<meta name="claude:search" content="《金身》第一章《山门》：写实 3D 剧情动作游戏，巨像 boss 战。你是个吃人的魔，养大了一个雪地里捡来的女娃，听说佛寺要把她封进金身，就扔了斗笠一个人打上山。先看开头剧情，再跟两尊活过来的金刚像打：出拳、举石狮子砸、接住巨掌、把头拔下来。雪夜、红墙、泥塑彩像。电脑用键盘鼠标，手机触屏。">
+<meta name="claude:search" content="《金身》：写实 3D 剧情动作游戏，已有两章。你是个吃人的魔，养大了一个雪地里捡来的女娃，听说佛寺要把她封进金身，就扔了斗笠一个人打上山。第一章《山门》跟两尊活过来的金刚像打：出拳、举石狮子砸、接住巨掌、把头拔下来。第二章《铜人堂》一个人打十八个铜人：接棍、拎起一个砸另一个、拆他们叠起来的罗汉塔。雪夜、红墙、泥塑彩像、烛火铜光。电脑用键盘鼠标，手机触屏。">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="icon" href="./icon.png">
 <link rel="apple-touch-icon" href="./icon.png">
@@ -22,14 +22,14 @@
 <div id="zone"></div><div id="stick"><i></i></div>
 <div id="btns"><button data-a="grab" aria-label="抓">抓</button><button data-a="dodge" aria-label="闪">闪</button><button data-a="atk" aria-label="打" class="main">打</button></div>
 <div id="title"><img src="./assets/title.webp" alt="金身"></div>
-<div id="menu"><img class="logo" src="./assets/title.webp" alt="金身"><p class="sub2">第一章　山门</p><div class="acts"><button id="go" disabled>载入中</button><button id="skip" hidden>跳过剧情，直接开打</button></div><p class="keys"></p></div>
-<div id="end"><p class="e1">第一章　完</p><p class="e2">下一章　铜人堂</p><p class="e3"></p><button id="again">再打一次</button></div>
+<div id="menu"><img class="logo" src="./assets/title.webp" alt="金身"><p class="sub2">第一章　山门</p><div class="acts"><button id="go" disabled>载入中</button><button id="skip" hidden>跳过剧情，直接开打</button><button id="ch" hidden></button></div><p class="keys"></p></div>
+<div id="end"><p class="e1">第一章　完</p><p class="e2">下一章　铜人堂</p><p class="e3"></p><button id="next" hidden></button><button id="again">再打一次</button></div>
 <div id="dead"><p>她还在上面。</p><button id="retry">站起来</button></div>
 <button id="skipc">跳过</button>
 <div id="tools"><button id="snd" aria-label="声音">声</button><button id="pau" aria-label="暂停">停</button></div>
 <div id="pause"><p>停一下</p><button id="res">接着打</button><p class="keys"></p></div>
 <div id="lost"><p>画面断了</p><button id="relo">接着打</button></div>
-<script>if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('go').textContent='浏览器版本太旧，更新后再打开'</script>
-<script type="module" src="./main.js"></script>
+<script>function oops(t){const g=document.getElementById('go');g.disabled=false;g.textContent=t||'网断了，点这里重试';g.onclick=()=>location.reload()}if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('go').textContent='浏览器版本太旧，更新后再打开'</script>
+<script type="module" src="./main.js" onerror="oops()"></script>
 </body>
 </html>

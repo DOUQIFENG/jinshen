@@ -3,10 +3,10 @@ import * as T from 'three';
 import { V, clamp, mix, damp, ss } from './gfx.js';
 const _a=V(),_b=V(),_c=V(),_d=V();
 export class Cam{
-  constructor(C){ this.C=C; this.yaw=Math.PI; this.off=0; this.offP=0; this.dist=6.7; this.p=V(0,3,18); this.l=V(0,3,0); this.tr=0; this.pk=V(); this.pv=V(); this.fk=0; this.t=0; this.roll=0; this.cine=null; this.idle=9; this.fov=56; this.port=false; this.sp=1; this.zoom=0; this.rd=0; }
+  constructor(C){ this.C=C; this.yaw=Math.PI; this.off=0; this.offP=0; this.dist=6.7; this.p=V(0,3,18); this.l=V(0,3,0); this.tr=0; this.pk=V(); this.pv=V(); this.fk=0; this.t=0; this.roll=0; this.cine=null; this.idle=9; this.fov=56; this.port=false; this.sp=1; this.zoom=0; this.rd=0; this.bx=22.6; this.z1=31; }
   // 院子里镜头能站到哪
   lim(x){ const a=Math.abs(x); return -10.6+3.1*ss(4.6,6.8,a)*(1-ss(12.8,14.6,a)); }
-  over(H,ya,d){ const x=H.x-Math.sin(ya)*d,z=H.z-Math.cos(ya)*d; return Math.max(0,Math.abs(x)-22.6)+Math.max(0,this.lim(x)-z)+Math.max(0,z-31); }
+  over(H,ya,d){ const x=H.x-Math.sin(ya)*d,z=H.z-Math.cos(ya)*d; return Math.max(0,Math.abs(x)-this.bx)+Math.max(0,this.lim(x)-z)+Math.max(0,z-this.z1); }
   // 背后是墙就绕到旁边去：挑离正后方最近、又站得下的角度
   round(H,ya,d){ let best=0,bc=1e9; for(let i=0;i<=16;i++) for(let s=1;s>=(i?-1:1);s-=2){ const a=i*.1*s,c=this.over(H,ya+a,d)*1.5+Math.abs(a)+(this.rd*a<0?.6:0); if(c<bc-1e-6){ bc=c; best=a; } } return best; }
   shake(a){ this.tr=Math.min(1.25,Math.max(this.tr,this.tr*.6+a)); }
@@ -20,7 +20,7 @@ export class Cam{
     // 目标在前方：镜头在主角背后，略偏一侧
     let want=this.yaw; if(!Tg||o.free) this.rd=0; if(Tg){ want=Math.atan2(Tg.x-H.x,Tg.z-H.z); if(!o.free){ const r=o.snap?this.round(H,want+this.off,this.ld||6):damp(this.rd,this.round(H,want+this.off,this.ld||6),3.2,dt); this.yaw+=r-this.rd; this.rd=r; want+=r; } const d=Math.hypot(Tg.x-H.x,Tg.z-H.z); const w=clamp((d-1.2)/3); if(this.idle>1.2) this.off=damp(this.off,0,w*1.6,dt); let dy=want-this.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); this.yaw+=dy*(1-Math.exp(-dt*(2.4*w+.05)*(o.k||1))); } else if(o.vel&&this.idle>1.5){ const s=Math.hypot(o.vel.x,o.vel.z); if(s>1.5){ let dy=Math.atan2(o.vel.x,o.vel.z)-this.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); if(Math.abs(dy)<2.3) this.yaw+=dy*(1-Math.exp(-dt*.9)); } this.off=damp(this.off,0,.6,dt); }
     if(this.idle>2) this.offP=damp(this.offP,0,1.0,dt); const ya=this.yaw+this.off, D=Tg?Math.hypot(Tg.x-H.x,Tg.z-H.z):9, port=this.port, dist=((Tg&&Tg.top?5.0+clamp((D-7)*.16,0,1.5):this.dist)+(port?2.0:0)+clamp((5-D)*.30,0,.8)+(o.far||0))*(1-this.zoom*.35); this.ld=dist*.97; const pit=.17+this.offP+(o.pit||0), side=(o.side??.9)*(port?.3:1);
-    _a.set(H.x-Math.sin(ya)*dist*Math.cos(pit)-Math.cos(ya)*side,H.y+1.35+dist*Math.sin(pit),H.z-Math.cos(ya)*dist*Math.cos(pit)+Math.sin(ya)*side); const over=Math.max(0,Math.abs(_a.x)-22.6); _a.x=clamp(_a.x,-22.6,22.6); _a.y+=over*.35; const zl=this.lim(_a.x); if(_a.z<zl&&!o.free){ _a.y+=(zl-_a.z)*.55; _a.z=zl; } _a.z=Math.min(_a.z,31); _a.y=Math.max(_a.y,.5);
+    _a.set(H.x-Math.sin(ya)*dist*Math.cos(pit)-Math.cos(ya)*side,H.y+1.35+dist*Math.sin(pit),H.z-Math.cos(ya)*dist*Math.cos(pit)+Math.sin(ya)*side); const over=Math.max(0,Math.abs(_a.x)-this.bx); _a.x=clamp(_a.x,-this.bx,this.bx); _a.y+=over*.35; const zl=this.lim(_a.x); if(_a.z<zl&&!o.free){ _a.y+=(zl-_a.z)*.55; _a.z=zl; } _a.z=Math.min(_a.z,this.z1); _a.y=Math.max(_a.y,.5);
     const h=Tg?clamp(Tg.y*.52+D*.03,1.7,4.6):1.9; if(Tg) _b.set(mix(H.x,Tg.x,.42),h,mix(H.z,Tg.z,.42)); else _b.set(H.x+Math.sin(ya)*3,H.y+h,H.z+Math.cos(ya)*3); if(Math.abs(this.off)>.02||this.idle<2){ _c.set(H.x+Math.sin(ya)*4,H.y+h*.8+.3-this.offP*2,H.z+Math.cos(ya)*4); _b.lerp(_c,clamp(Math.abs(this.off)*1.4)); }
     // 锁定巨像：近、低，主角的脚和巨像的头都留在画面里，视角不够就先保住主角
     let ff=port?68:56; if(Tg&&Tg.top){ this.tp=o.snap||!this.tp?Tg.top:damp(this.tp,Tg.top,2.2,dt); const dh=Math.hypot(H.x-_a.x,H.z-_a.z), db=Math.hypot(Tg.x-_a.x,Tg.z-_a.z), a1=Math.atan2(_a.y-H.y+.25,dh), a2=Math.atan2(this.tp+.45-_a.y,Math.max(2,db)), D2=57.2958, tot=(a1+a2)*D2+3; ff=clamp(tot,port?64:52,port?72:66); const c=(tot<=ff?(a2-a1)/2:-a1+(ff/2-1.5)/D2)+(port?.05:.028); _b.y=_a.y+Math.tan(c-this.offP*.6)*Math.hypot(_b.x-_a.x,_b.z-_a.z); this.ff=ff; }
