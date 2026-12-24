@@ -186,7 +186,7 @@ def chant():
     for i,(f,g,q) in enumerate(((110,1,.10),(109.2,.9,.12),(110.9,.8,.08),(55,.9,.35),(164.4,.42,.06),(111.6,.7,.15),(82.1,.45,.12))): b+=monkv(f,1601+i*7,q)[:len(b)]*g
     y=rev(lp(nz(b),2700),2.6,.7,70,120,2600); k=int(1.*SR); n=int(CLEN*SR); tail=y[n:n+n]; y=y[:n].copy(); w=np.linspace(0,1,k); y[:k]*=np.sqrt(w); y[:min(len(tail),n)]+=tail[:n]*np.where(np.arange(len(tail[:n]))<k,np.sqrt(1-np.minimum(1,np.arange(len(tail[:n]))/k)),1); p=int(CPRE*SR); return np.concatenate([y[-p:],y,y[:p]])
 # 第二章里还用得着的第一章声音
-OLD='thud1 thud2 thud3 smack1 smack2 smack3 krak claw1 claw2 wood1 wood2 stone1 stone2 debris1 debris2 tick1 tick2 land stomp boom glint whoosh bigwhoosh throw roll lift collapse hurt eff1 eff2 eff3 pain1 pain2 roar heart cloth gong lullB choir wind drone'.split()
+OLD='thud1 thud2 thud3 smack1 smack2 smack3 pak1 pak2 pak3 krak claw1 claw2 wood1 wood2 stone1 stone2 debris1 debris2 tick1 tick2 land stomp boom glint whoosh bigwhoosh throw roll lift collapse hurt eff1 eff2 eff3 pain1 pain2 roar heart cloth gong lullB choir wind drone'.split()
 def tail(x,db=-52):
     """听不见的尾巴剪掉"""
     w=int(.02*SR); e=np.sqrt(np.convolve(x*x,np.ones(w)/w,'same')); k=np.flatnonzero(e>e.max()*10**(db/20)); return fo(x[:min(len(x),k[-1]+int(.06*SR))],.06)

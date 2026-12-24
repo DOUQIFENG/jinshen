@@ -62,6 +62,16 @@ def smack1(): return smack(401,.015,540,4600)
 def smack2(): return smack(411,.024,430,4200)
 @snd
 def smack3(): return rev(smack(421,.038,335,3800,.55),.6,.22,31,350,5200)
+# 武打片里那一声“啪”：起头极脆，中频顶满，后面拖一小截、被一刀掐断
+def pak(seed,d,hold,f,top,g):
+    n=int((hold+.07)*SR); t=np.arange(n)/SR; a=hp(noise(n,seed),2600)*np.exp(-t/.0016)*1.5; b=bp(noise(n,seed+1),560,top)*np.exp(-t/d)*2.6; c=np.sin(2*np.pi*np.cumsum(f*(1+1.6*np.exp(-t/.009)))/SR)*np.exp(-t/(d*1.6))*1.1
+    r=bp(noise(n,seed+2),420,2800)*np.clip(t/.006,0,1)*np.exp(-t/(hold*1.5))*np.clip((hold-t)/.016+1,0,1)*g; x=(a+b+c)*np.clip(t/.0003,0,1)+r; k=int(.010*SR); y=x.copy(); y[k:]+=x[:-k]*.42; return fo(dist(y,3.0),.012,.0003)
+@snd
+def pak1(): return pak(461,.017,.055,640,5400,.55)
+@snd
+def pak2(): return pak(467,.026,.090,520,5000,.70)
+@snd
+def pak3(): return pak(473,.042,.150,390,4400,.85)
 # 爪子撕过泥胎：四道错开几毫秒的刮响
 def claw(seed,d,hi):
     r=np.random.default_rng(seed); b=np.zeros(int((d+.28)*SR))

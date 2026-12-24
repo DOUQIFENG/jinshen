@@ -102,7 +102,7 @@ export class Tale{
     { // 七 留给她。
       len:7.6, cam:[{ t:0,p:at(.92,-2.75,1.05),l:at(.92,0,.92),f:31 },{ t:3.4,p:at(.82,-2.45,1.05),l:at(.86,0,.95),f:29 },{ t:7.6,p:at(.55,-2.35,1.15),l:at(.52,0,1.06),f:30 }], subs:[[4.8,'留给她。',2.2,'魔']],
       ev:e=>{ if(e==='take'){ this.bunOn=2; m.to(MAN.kneel,.7,'s'); sn.fx('cloth',.4,1.1); } },
-      enter:()=>{ lad(MAN.give); this.bunOn=1; stand(.16); h.calm=1; h.play('accept'); h.ct=.35; h.u.glow.value=.2; W.lampK=.9; lit(1.2,-1.8,1.9,[1,.58,.28],7,7); lit(-.9,1.2,2.2,[.42,.60,1],14,6); }, tick:(t,dt)=>{ tick(t,dt); if(this.bunOn===2){ h.root.updateMatrixWorld(true); const p=h.handPos(V(),'R'); p.y+=.055; p.addScaledVector(D,.105); this.bunAt(h.ct>5.5?null:p,yw,1.15); } else this.bunHold(m); } },
+      enter:()=>{ lad(MAN.give); this.bunOn=1; stand(.16); h.calm=1; h.play('accept'); h.ct=.35; h.u.glow.value=.2; W.lampK=.9; lit(1.2,-1.8,1.9,[1,.58,.28],7,7); lit(-.9,1.2,2.2,[.42,.60,1],14,6); }, tick:(t,dt)=>{ tick(t,dt); if(this.bunOn===2){ h.root.updateMatrixWorld(true); const p=h.handPos(V(),'R'); p.y+=.055; p.addScaledVector(D,.105); this.bunAt(h.ct>5.5?null:p,yw,.80); } else this.bunHold(m); } },
     { // 八 塔里。天亮就封。镜子后头。
       len:6.6, cam:[{ t:0,p:at(.36,-.78,1.35),l:at(1.70,.06,.86),f:37 },{ t:3.3,p:at(.44,-.72,1.32),l:at(1.70,.06,.88),f:34 },{ t:3.35,cut:true,p:[-2.3,1.75,-9.5],l:[.1,3.1,-22.3],f:36 },{ t:6.6,p:[-1.9,1.85,-11.0],l:[.1,3.3,-22.3],f:33 }], subs:[[.4,'你闺女在塔里。天一亮就封。',2.9,'小和尚'],[3.7,'镜子后头有路。',2.4,'小和尚']],
       cues:[[2.1,()=>m.to(MAN.point,.45,'s')]],
@@ -114,7 +114,7 @@ export class Tale{
       tick:(t,dt)=>{ F.men.forEach((q,i)=>{ const v=3.0+(i*7%5)*.12; q.pos.z+=v*dt; q.pos.x+=(clamp(q.pos.x,-1.5,1.5)-q.pos.x)*dt; if(!q.busy()){ q.leg^=1; q.to(q.leg?MAN.run1:MAN.run2,.21,'s'); } if(q.pos.z>15.6) q.root.visible=false; q.update(dt); }); }, leave:()=>{ h.root.visible=true; for(const q of F.men){ q.root.visible=false; q.live=false; } } }
     ]; }
   // 馒头捧在小和尚手里
-  bunHold(m){ if(!this.bunOn){ this.bunAt(null); return; } const p=m.point('handL',0,0,0,V()).lerp(m.point('handR',0,0,0,V()),.5); p.y+=.05; p.x+=Math.sin(m.yaw)*.075; p.z+=Math.cos(m.yaw)*.075; this.bunAt(p,m.yaw,1.15); }
+  bunHold(m){ if(!this.bunOn){ this.bunAt(null); return; } const p=m.point('handL',0,0,0,V()).lerp(m.point('handR',0,0,0,V()),.5); p.y+=.05; p.x+=Math.sin(m.yaw)*.075; p.z+=Math.cos(m.yaw)*.075; this.bunAt(p,m.yaw,.80); }
   // 梁上往下掉灰
   rain(n){ const g=this.g; for(let i=0;i<n;i++) g.fx.dust.puff(rr(-6,6),rr(5.4,6.6),rr(-14,12),0,-1.2,0,.35,1.2,2.2,.5); g.fx.chips(V(rr(-3,3),6.2,rr(-6,8)),V(0,-1,0),24,2,[[.30,.05,.03],[.24,.18,.12],[.20,.18,.16]],.09); }
   // ---------- 砸了镜子 ----------

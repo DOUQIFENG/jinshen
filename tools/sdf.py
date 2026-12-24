@@ -84,7 +84,7 @@ def dilate(img,mask,n=8):
     d,i=N.distance_transform_edt(~mask,return_indices=True); return img[i[0],i[1]]
 def savewebp(path,a,q=90,**k):
     from PIL import Image
-    Image.fromarray((np.clip(a,0,1)*255+.5).astype('u1')).save(path,quality=q,method=5,**k)
+    Image.fromarray((np.clip(np.nan_to_num(a,nan=.5),0,1)*255+.5).astype("u1")).save(path,quality=q,method=5,**k)
 srgb=lambda c: np.where(c<=.0031308,12.92*c,1.055*np.maximum(c,1e-9)**(1/2.4)-.055)
 def hexc(h): h=h.lstrip('#'); c=np.array([int(h[i:i+2],16) for i in (0,2,4)])/255; return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4).astype('f4')
 def mix(a,b,t): t=np.asarray(t); t=t[...,None] if t.ndim==np.ndim(a)-1 or np.ndim(a)==1 and t.ndim==1 else t; return a*(1-t)+b*t

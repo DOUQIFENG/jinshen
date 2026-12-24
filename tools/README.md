@@ -10,6 +10,8 @@
 | `fight.js` | 打斗规则：主角状态、伤害、顿帧、碎壳、跪倒、拔头、投掷 |
 | `hero.js` `rig.js` | 主角骨骼、动作关键帧（`CLIPS`）、手脚 IK |
 | `statue.js` | 金刚像的关节、招式和判定时间 |
+| `front.js` | 开始界面：标题、主菜单、选章、设置、怎么打、暂停 |
+| `opt.js` | 设置存取，画质、光影、帧率换算成具体数字 |
 | `story.js` | 开头六个镜头、结尾三个镜头，配角动作 |
 | `world.js` | 场景、积雪、塌楼 |
 | `ch2.js` | 第二章的流程，继承 `main.js` 里的 `Game`；网址带 `#c2` 才载入 |
@@ -43,6 +45,8 @@ python tools/fx_build.py                  烟团、地裂
 python tools/snd_build.py                 第一章的声音
 ```
 
+配角在 `people_shape.py`，铜人在 `bronze_shape.py`，都用 `sdf.py` 里的 `Sculpt` 捏形。烘好的贴图有缓存（`build/bronze_bake.pkl`），只改骨骼和切块不用重烘。
+
 第二章另有一套：
 
 ```
@@ -61,6 +65,7 @@ python tools/ship.py        声音拆成 mp3
 python tools/tex.py         贴图转 AVIF，进 assets/x/；手机用的减半版进 assets/x/s/
 python tools/half.py        旧浏览器用的减半 WebP
 python tools/font_build.py  改过界面文字就重跑，否则新字没有字形
+sh tools/stills.sh          开始界面用的三张剧照，从游戏里现摆现拍；造型或光影大改以后重拍
 ```
 
 新做一个能打的角色，照 `statue_shape.py`（造型）→ `statue_build.py`（低模和切块）→ `statue.js`（招式）这条路走。
@@ -75,6 +80,9 @@ node test/touch.mjs 844 390                                  真实触摸事件
 node test/play.mjs 320 180 b "$(cat test/bots.txt)" test,nomenu,low    机器人打两场
 node test/play.mjs 320 180 w "$(cat test/whole.txt)" test,nomenu,low   从开头打到结束页
 node test/play.mjs 320 180 w2 "$(cat test/whole2.txt)" 'c2&test&nomenu'   第二章从头到尾
+node test/front.mjs 844 390 1 low                            开始界面和设置，每一项是不是真的起作用；电脑用 1440 900 0
+node test/moves.mjs 1、node test/moves.mjs 2                 机器人不常用的招，一样一样试
+node test/lost.mjs                                           画面被显卡收走以后的恢复
 node test/chapters.mjs                                       两章之间：菜单、接着打、断线、提前下载
 node test/hall.mjs …                                         铜人堂定机位截图
 node test/film.mjs …                                         动作逐帧拼图，用法见文件头
@@ -103,6 +111,7 @@ sh tools/publish.sh
 
 - 院子里大门在 −z，玩家从 +z 进来；单位是米。铜人堂也是从 +z 的门进，木鱼和铜镜在 −z 那头。
 - 铜人的动作全挂在木鱼的拍子上（`fight2.js` 的 `onBeat`），第四拍是重的；音乐的鼓组也跟这个拍子走。
+- 推开碎块的球（`phys.js` 的 `kinBall`）跟着人和金刚的手脚走。顿帧时一步只有千分之一秒，不能直接按位移算速度，否则碎块会被抽飞。
 - 加一盏真灯会让所有材质重新编译，临时的光用 `W.over`。
 - 主角没有武功，只有蛮力；整座寺都是兵器；打穿一座殿，殿就塌。
 - 角上的红绳一直在。

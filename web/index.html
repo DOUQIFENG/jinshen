@@ -12,6 +12,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three/examples/jsm/":"./vendor/jsm/","postprocessing":"./vendor/pp.js","n8ao":"./vendor/n8ao.js"}}</script>
 </head>
 <body class="load">
+<script>var GO=null,CHN=1;(function(){var q=function(s,k){try{return JSON.parse(s.getItem('jinshen.'+k))}catch(e){return null}},S,L;try{S=sessionStorage;L=localStorage}catch(e){}if(S){GO=q(S,'go');try{S.removeItem('jinshen.go')}catch(e){}}var h=/\bc(\d)\b/.exec(location.hash),l=L?q(L,'last'):null;CHN=GO&&GO.ch||(h?+h[1]:l&&l.ch||(L&&q(L,'done')?2:1));if(CHN!==2)CHN=1;document.body.dataset.ch=CHN})()</script>
 <canvas id="c" aria-label="游戏画面"></canvas>
 <div id="fade"></div><div class="bar top"></div><div class="bar bot"></div>
 <div id="boss"><span class="n"></span><div class="b"><i class="g"></i><i class="f"></i></div></div>
@@ -22,14 +23,20 @@
 <div id="zone"></div><div id="stick"><i></i></div>
 <div id="btns"><button data-a="grab" aria-label="抓">抓</button><button data-a="dodge" aria-label="闪">闪</button><button data-a="atk" aria-label="打" class="main">打</button></div>
 <div id="title"><img src="./assets/title.webp" alt="金身"></div>
-<div id="menu"><img class="logo" src="./assets/title.webp" alt="金身"><p class="sub2">第一章　山门</p><div class="acts"><button id="go" disabled>载入中</button><button id="skip" hidden>跳过剧情，直接开打</button><button id="ch" hidden></button></div><p class="keys"></p></div>
-<div id="end"><p class="e1">第一章　完</p><p class="e2">下一章　铜人堂</p><p class="e3"></p><button id="next" hidden></button><button id="again">再打一次</button></div>
-<div id="dead"><p>她还在上面。</p><button id="retry">站起来</button></div>
+<div id="front" data-p="boot">
+<div id="boot"><div class="art"></div><div class="cap"><img src="./assets/title.webp" alt="金身"><p class="n"></p></div><div class="prog" aria-hidden="true"><svg viewBox="0 0 440 14" preserveAspectRatio="none"><path d="M0 7 Q14 2 28 7 T56 7 T84 7 T112 7 T140 7 T168 7 T196 7 T224 7 T252 7 T280 7 T308 7 T336 7 T364 7 T392 7 T420 7 T440 7"/><path class="r" pathLength="100" d="M0 7 Q14 2 28 7 T56 7 T84 7 T112 7 T140 7 T168 7 T196 7 T224 7 T252 7 T280 7 T308 7 T336 7 T364 7 T392 7 T420 7 T440 7"/></svg></div><p id="pc" role="status">载入中</p><p class="hint"></p><button id="go" hidden>点一下继续</button></div>
+<img class="logo" src="./assets/title.webp" alt="金身">
+<button id="tap">点一下开始</button>
+<div id="rope" aria-hidden="true"><div><svg viewBox="0 0 30 58"><g fill="none" stroke-linecap="round"><path class="k" d="M15 1V13M15 13C4 5 1 17 15 18C29 17 26 5 15 13M15 18C9 21 9 26 15 27C21 26 21 21 15 18"/><path class="h" d="M15 13C5 6.500 3 16 15 17C27 16 25 6.500 15 13"/><path class="t" d="M15 27V34M13 33L10 56M15 34V57M17 33L20 56"/></g></svg></div></div>
+<nav id="list"></nav>
+<section id="page"><header></header><div class="body"></div></section>
+</div>
+<div id="end"><p class="e1">第一章　完</p><p class="e2">下一章　铜人堂</p><p class="e3"></p><button id="next" hidden></button><button id="again">再打一次</button><button class="home">回到开始界面</button></div>
+<div id="dead"><p>她还在上面。</p><button id="retry">站起来</button><button class="home">回到开始界面</button></div>
 <button id="skipc">跳过</button>
 <div id="tools"><button id="snd" aria-label="声音">声</button><button id="pau" aria-label="暂停">停</button></div>
-<div id="pause"><p>停一下</p><button id="res">接着打</button><p class="keys"></p></div>
 <div id="lost"><p>画面断了</p><button id="relo">接着打</button></div>
-<script>function oops(t){const g=document.getElementById('go');g.disabled=false;g.textContent=t||'网断了，点这里重试';g.onclick=()=>location.reload()}if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('go').textContent='浏览器版本太旧，更新后再打开'</script>
+<script>function oops(t){var d=document,g=d.getElementById('go');try{d.exitPointerLock()}catch(e){}d.getElementById('front').dataset.p='boot';d.getElementById('pc').textContent=t||'网断了';g.hidden=false;g.textContent='点这里重试';g.onclick=function(){try{if(GO)sessionStorage.setItem('jinshen.go',JSON.stringify(GO))}catch(e){}location.reload()}}if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('pc').textContent='浏览器版本太旧，更新后再打开'</script>
 <script type="module" src="./main.js" onerror="oops()"></script>
 </body>
 </html>
