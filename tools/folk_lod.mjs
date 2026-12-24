@@ -1,0 +1,5 @@
+// 人的中远两档减面：点不变，只换编号。由 folk_build.py 调用
+import fs from 'fs'; import { MeshoptSimplifier as S } from '../npm/node_modules/meshoptimizer/meshopt_simplifier.js'; await S.ready;
+const D='build/folk/', j=JSON.parse(fs.readFileSync(D+'raw.json')), b=fs.readFileSync(D+'raw.bin'), out={}, parts=[]; let off=0;
+for(const m of j.m){ const A=new Float32Array(b.buffer.slice(b.byteOffset+m.a,b.byteOffset+m.a+m.n*36)), I=new Uint32Array(b.buffer.slice(b.byteOffset+m.b,b.byteOffset+m.b+m.i*4)), P=new Float32Array(m.n*3), Q=new Float32Array(m.n*5); for(let i=0;i<m.n;i++){ for(let c=0;c<3;c++){ P[i*3+c]=A[i*9+c]; Q[i*5+c]=A[i*9+3+c]; } Q[i*5+3]=A[i*9+6]; Q[i*5+4]=A[i*9+7]; } out[m.k]=[]; let src=I; for(const [k,er,w] of [[.30,.05,.6],[.075,.25,.15]]){ const [r]=S.simplifyWithAttributes(src,P,3,Q,5,[.3*w,.3*w,.3*w,.8*w,.8*w],null,Math.max(60,Math.round(I.length*k/3)*3),er,['Permissive','Prune']); out[m.k].push([off,r.length]); parts.push(Buffer.from(r.buffer,r.byteOffset,r.byteLength)); off+=r.length; src=r; } }
+fs.writeFileSync(D+'lod.json',JSON.stringify(out)); fs.writeFileSync(D+'lod.bin',Buffer.concat(parts));

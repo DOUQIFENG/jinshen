@@ -294,7 +294,7 @@ def _(s):                                                                    # �
     for z,q in ((1.6,1),(-1.6,-1)): s.poly([(-9,-1,z),(9,-1,z),(9,8.5,z),(7.5,8.5,z),(-9,.2,z)][::q],(0,0,q),BRICK,(.92,.93,.94))
     s.quad((-9,.2,1.6),(7.5,8.5,1.6),(7.5,8.5,-1.6),(-9,.2,-1.6),STONE,(.86,.86,.84)); s.quad((7.5,8.5,1.6),(9,8.5,1.6),(9,8.5,-1.6),(7.5,8.5,-1.6),STONE,(.86,.86,.84)); s.quad((9,-1,1.6),(9,-1,-1.6),(9,8.5,-1.6),(9,8.5,1.6),BRICK,(.92,.93,.94)); s.l<2 and s.beam((-9,.65,-1.4),(7.5,8.95,-1.4),.35,.9,BRICK,GY)
     with s.at(0,0,0,np.pi/2): s.ramp(-1.6,1.6,-9,7.5,.2,8.5)
-    s.solid(7.5,9,-1.6,1.6,0,8.5)
+    s.solid(7.5,9,-1.6,1.6,0,8.5); s.bx(8.65,9.,8.5,9.6,-1.6,1.6,BRICK,(.92,.93,.94)); s.solid(8.6,9.05,-1.6,1.6,8.5,9.7)
 @model('ctower')
 def _(s):                                                                    # 角楼
     L=s.l; H=9.2
@@ -637,8 +637,14 @@ def _(s):                                                                    # �
     L=s.l; c=(1.10,.86,.62); W=19.; H=21.; r=np.random.default_rng(31)
     def face(x,y): return -.6+.9*np.sin(x*.31+1.)*np.sin(y*.23+.4)+.5*np.sin(x*.83+y*.5)-.10*y+(.0 if L==2 else .22*np.sin(x*2.1+y*1.3)*np.sin(y*1.9-x*.7))
     def big(x,y): q=(np.abs(x)/6.6)**2.6+(np.clip(y-9,0,99)/10.5)**2.2; return q<1
-    nx,ny=((58,40),(28,20),(12,8))[L]; X=np.linspace(-W,W,nx+1); Y=np.linspace(-3,H,ny+1); x,y=(q.ravel() for q in np.meshgrid(X,Y,indexing='ij')); e=.05; edge=np.clip((np.abs(x)-W*.80)/(W*.20),0,1)**2*4.+np.clip((y-H*.86)/(H*.14),0,1)**2*4.; dp=np.where(big(x,y),8.2*np.sqrt(np.clip(1-((np.abs(x)/6.7)**2.6+(np.clip(y-9,0,99)/10.6)**2.2),0,1))**.55,0); z=face(x,y)-edge-dp; P=np.stack([x,y,z],1); i=(np.arange(nx)[:,None]*(ny+1)+np.arange(ny)).ravel(); I=np.vstack([np.stack([i,i+ny+1,i+ny+2],1),np.stack([i,i+ny+2,i+1],1)]); g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); N=np.zeros_like(P); [np.add.at(N,I[:,k],g) for k in range(3)]; s.add(P,nz(N),np.stack([x,y],1)/SZ[RAW],RAW,np.array(c)*(1+.10*np.sin(y*1.7+x*.12))[:,None],I)
-    s.quad((-W,H,face(-W,H)-8),(W,H,face(W,H)-8),(W,H+1.5,-16),(-W,H+1.5,-16),RAW,c); [s.quad(*[(q*W,-3,-5),(q*W,-3,-16),(q*W,H,-16),(q*W,H,-9)][::-q],RAW,c) for q in (1,-1)]
+    nx,ny=((58,40),(28,20),(12,8))[L]; X=[(x,None) for x in np.linspace(-W,W,nx+1)]; X=[(-W-2.8,-18.),(-W-2.2,-10.)]+X+[(W+2.2,-10.),(W+2.8,-18.)]; Y=[(y,None) for y in np.linspace(-3,H,ny+1)]+[(H+1.6,4.),(H+3.0,8.),(H+3.4,12.),(H+1.,18.)]; nY=len(Y); e=.05   # 后面、两边、顶上都收成山石，埋进山坡里
+    P=[]; Q=[]
+    for x,zs in X:
+        cx=float(np.clip(x,-W,W)); tp=1.8*np.sin(cx*.31+.7)+1.2*np.sin(cx*.83+2.)+(.7*np.sin(cx*1.9) if L<2 else 0)
+        for y,bk in Y:
+            yc=min(y,H); bg=big(cx,yc) and bk is None; dp=8.2*np.sqrt(np.clip(1-((abs(cx)/6.7)**2.6+(max(yc-9,0)/10.6)**2.2),0,1))**.55 if bg else 0.
+            ed_=np.clip((abs(cx)-W*.80)/(W*.20),0,1)**2*4.+np.clip((yc-H*.86)/(H*.14),0,1)**2*3.; z=face(cx,yc)-ed_-dp; z=min(z,zs) if zs is not None else z; z=z-bk if bk is not None else z; z=max(z,-19.); rise=np.clip((y-H*.78)/(H*.22),0,1); yy=y+tp*rise-(1.5 if zs==-18. else .6 if zs is not None else 0)*rise; P.append((x,yy,z)); Q.append((x if zs is None else x+np.sign(x)*(-zs),y+(bk or 0)))
+    P=np.array(P); Q=np.array(Q); nc=len(X); x,y=Q[:,0],Q[:,1]; x=np.clip(P[:,0],-W,W); i=(np.arange(nc-1)[:,None]*nY+np.arange(nY-1)).ravel(); I=np.vstack([np.stack([i,i+nY,i+nY+1],1),np.stack([i,i+nY+1,i+1],1)]); g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); N=np.zeros_like(P); [np.add.at(N,I[:,k],g) for k in range(3)]; s.add(P,nz(N),Q/SZ[RAW],RAW,np.array(c)*(1+.10*np.sin(y*1.7+x*.12))[:,None],I)
     idol(s,'bseat',0,-.2,-5.6,.92,col=(1.30,1.04,.74)); s.quad((-6.4,.05,1.2),(6.4,.05,1.2),(6.4,.05,-8.),(-6.4,.05,-8.),STONE,(.9,.78,.62))
     for j,yy in enumerate((3.0,7.4,11.8,16.0)):
         for q in (-1,1):
