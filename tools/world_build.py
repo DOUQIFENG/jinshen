@@ -13,7 +13,7 @@ def shade(h,dx,sun=(-.6,.55,-.55),col=None):
 # 每洲：海平面比谷底高多少（淹出峡湾和岛）、山多高、最小的沟多宽、内湖 (x,z,半径公里,湖面高)
 CFG=dict(N=dict(lo=-90,up=1500,ac=400,base=14,hill=40,tal=.80,lake=[(3.2,-38.6,1.5,430),(-9.0,-45.0,.7,760),(8.5,-31.5,.6,150)]),
          S=dict(lo=-22,up=1150,ac=310,base=16,hill=120,tal=.66,lake=[(-1.5,42.5,1.0,120),(4.2,36.6,.45,380)]),
-         E=dict(lo=-240,up=1150,ac=290,base=34,hill=260,tal=.92,lake=[]),
+         E=dict(lo=-64,up=1020,ac=300,base=13,hill=150,tal=.84,lake=[]),
          W=dict(lo=4,up=1250,ac=340,base=11,hill=60,tal=.78,lake=[(-42.5,3.6,1.7,330),(-35.4,-5.2,.35,410)]))
 for i,(a_,b_) in enumerate(((28,-28),(28,28),(-28,28),(-28,-28))): CEN[str(i)]=(a_,b_); CFG[str(i)]=dict(lo=-120,up=0,ac=330,base=30,hill=420,tal=[1.0,1.05,.95,1.0][i],lake=[])
 def cont(k):

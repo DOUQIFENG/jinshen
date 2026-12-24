@@ -76,7 +76,7 @@ def bamboo():
         for i in range(8): a+=(-np.pi/2-a)*.07+U(-.05,.05); p=p+np.array([np.cos(a),np.sin(a)])*l/8; pts.append(p)
         for i in range(8): T.line(pts[i],pts[i+1],.0042*(1-i/10),col(sc,U(.9,1.1)))
         for i in range(1,9):
-            for j in range(rng.integers(3,6)): b=-np.pi/2+U(-1.05,1.05); g=U(.62,1.2); leaf(T,pts[i]+rng.normal(0,.006,2),b,U(.13,.20),U(.0085,.0125),np.array([.27,.39,.11])*np.array([U(.88,1.18),1.,U(.7,1.3)])*g,lance,.14)
+            for j in range(rng.integers(3,6)): b=-np.pi/2+U(-1.05,1.05); g=U(.62,1.2); leaf(T,pts[i]+rng.normal(0,.006,2),b,U(.13,.20),U(.0085,.0125),np.array([.285,.375,.135])*np.array([U(.88,1.18),1.,U(.7,1.3)])*g,lance,.14)
     return T.done()
 def willow():
     T=Tile()
@@ -147,11 +147,11 @@ def tn(n,p,seed,oct=5,ax=1.):
     return o/t
 def shade(h,k=3.): gx=np.roll(h,-1,1)-np.roll(h,1,1); gy=np.roll(h,-1,0)-np.roll(h,1,0); n=1/np.sqrt(1+(k*N*gx/8)**2+(k*N*gy/8)**2); return np.clip(n*(.9)-k*N*gx*.02-k*N*gy*.02+.1,0,1.3)
 def bark():
-    w=tn(N,6,1,4,.3)*.10; yy,xx=np.mgrid[0:N,0:N]/N; r=np.random.default_rng(4); pts=r.random((90,2)); d1=np.full((N,N),9.); d2=d1.copy(); X=(xx+w-.05)
+    w=tn(N,6,1,5,.4)*.13; yy,xx=np.mgrid[0:N,0:N]/N; r=np.random.default_rng(4); pts=r.random((210,2)); d1=np.full((N,N),9.); d2=d1.copy(); X=(xx+w-.05)
     for px,py in pts:
         for ox in (-1,0,1):
-            for oy in (-1,0,1): d=np.hypot((X-px-ox)*3.0,(yy-py-oy)*1.05); d2=np.where(d<d1,d1,np.minimum(d2,d)); d1=np.minimum(d1,d)
-    e=np.clip((d2-d1)*9,0,1); h=e**.6*(.72+.28*tn(N,10,2,5,.35)); s=shade(h*.05,2.2); g=tn(N,8,3,5,.4); c=(np.array([.235,.170,.125])*(1-g[...,None])+np.array([.40,.32,.255])*g[...,None])*(.28+.72*h[...,None])*(.55+.55*s[...,None]); return np.clip(c,0,1),np.ones((N,N))
+            for oy in (-1,0,1): d=np.hypot((X-px-ox)*4.6,(yy-py-oy)*.95); d2=np.where(d<d1,d1,np.minimum(d2,d)); d1=np.minimum(d1,d)
+    e=np.clip((d2-d1)*7,0,1); h=np.clip(e**.75*(.50+.62*tn(N,12,2,6,.30)),0,1); s=shade(h*.045,2.0); g=tn(N,8,3,5,.4); c=(np.array([.235,.170,.125])*(1-g[...,None])+np.array([.40,.32,.255])*g[...,None])*(.42+.62*h[...,None])*(.55+.55*s[...,None]); return np.clip(c,0,1),np.ones((N,N))
 def birch():
     g=tn(N,5,11,5,1.6); c=np.array([.80,.77,.72])*(.80+.28*g[...,None]); T=Image.fromarray((c.clip(0,1)*255).astype('u1')); d=ImageDraw.Draw(T); r=np.random.default_rng(9)
     for i in range(150): x,y=r.integers(0,N,2); w=int(r.uniform(5,46)); h=int(r.uniform(1,4)+(w>38)*4); k=int(r.uniform(40,95)); [d.ellipse([x+o,y-h/2,x+w+o,y+h/2],fill=(k,int(k*.93),int(k*.86))) for o in (0,-N)]
