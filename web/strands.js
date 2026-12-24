@@ -25,7 +25,7 @@ export class Strands{
   // 整把一起挪一点（跟着身子走，不算风）
   shift(X,Y,Z){ const x=this.x,o=this.o; for(let i=0;i<x.length;i+=3){ x[i]+=X; o[i]+=X; x[i+1]+=Y; o[i+1]+=Y; x[i+2]+=Z; o[i+2]+=Z; } }
   // W: 骨头名 -> 世界矩阵；C: [{c 中心,r}]
-  step(dt,W,C,wind){ const K=this.K,x=this.x,o=this.o,col=this.col; dt=Math.min(dt,1/30); if(dt<1e-5) return; const q6=dt*60, vr=Math.min(2,Math.max(.2,dt/(this.ld||dt))), f2=dt*dt; this.ld=dt;
+  step(dt,W,C,wind){ const fy=(this.fy||0)+.02,K=this.K,x=this.x,o=this.o,col=this.col; dt=Math.min(dt,1/30); if(dt<1e-5) return; const q6=dt*60, vr=Math.min(2,Math.max(.2,dt/(this.ld||dt))), f2=dt*dt; this.ld=dt;
     for(let i=0;i<this.n;i++){ const l=this.L[i],M=W[l.bone],i0=i*K*3; a.set(l.p[0],l.p[1],l.p[2]).applyMatrix4(M); d.set(l.dir[0],l.dir[1],l.dir[2]).transformDirection(M); const ax=a.x,ay=a.y,az=a.z,ux=d.x,uy=d.y,uz=d.z,seg=l.len/(K-1); let dx=ax-x[i0],dy=ay-x[i0+1],dz=az-x[i0+2];
       if(this.fresh||dx*dx+dy*dy+dz*dz>4) for(let j=0;j<K;j++){ const q=i0+j*3; x[q]=o[q]=ax+ux*seg*j; x[q+1]=o[q+1]=ay+uy*seg*j-.10*seg*j*j; x[q+2]=o[q+2]=az+uz*seg*j; }
       x[i0]=o[i0]=ax; x[i0+1]=o[i0+1]=ay; x[i0+2]=o[i0+2]=az; const g=(l.g??1)*9.8*f2, dr=Math.pow(l.dr??.92,q6)*vr, ph=i*1.7, wl=(l.wind??1)*f2, wx=wind.x*(1+.6*Math.sin(wind.t*3.1+ph))*wl, wz=wind.z*(1+.6*Math.sin(wind.t*2.7+ph*1.3))*wl, wy=wind.y?wind.y*wl:0;
@@ -35,7 +35,7 @@ export class Strands{
       for(let i=0;i<this.n;i++){ const l=this.L[i],i0=i*K*3,seg=l.len/(K-1),pad=l.pad||0;
         for(let j=1;j<K;j++){ const p=i0+(j-1)*3,q=p+3; let ex=x[q]-x[p],ey=x[q+1]-x[p+1],ez=x[q+2]-x[p+2]; const L=Math.sqrt(ex*ex+ey*ey+ez*ez)||1e-6, m=(L-seg)/L; if(j===1){ x[q]-=ex*m; x[q+1]-=ey*m; x[q+2]-=ez*m; } else { ex*=m*.5; ey*=m*.5; ez*=m*.5; x[p]+=ex; x[p+1]+=ey; x[p+2]+=ez; x[q]-=ex; x[q+1]-=ey; x[q+2]-=ez; } }
         for(let c1=0;c1<col.length;c1++){ const s=C[col[c1]],cx=s.c.x,cy=s.c.y,cz=s.c.z,r=s.r+pad,r2=r*r; for(let j=1;j<K;j++){ const q=i0+j*3,ex=x[q]-cx,ey=x[q+1]-cy,ez=x[q+2]-cz,L=ex*ex+ey*ey+ez*ez; if(L<r2&&L>1e-8){ const m=r/Math.sqrt(L)-1; x[q]+=ex*m; x[q+1]+=ey*m; x[q+2]+=ez*m; } } }
-        for(let j=1;j<K;j++){ const q=i0+j*3+1; if(x[q]<.02) x[q]=.02; } }
+        for(let j=1;j<K;j++){ const q=i0+j*3+1; if(x[q]<fy) x[q]=fy; } }
       for(const [i,j,r] of this.links) for(let k=1;k<K;k++){ const p=(i*K+k)*3,q=(j*K+k)*3; let ex=x[q]-x[p],ey=x[q+1]-x[p+1],ez=x[q+2]-x[p+2]; const L=Math.sqrt(ex*ex+ey*ey+ez*ez)||1e-6, w=L>r[k]*1.08?r[k]*1.08:L<r[k]*.62?r[k]*.62:L, m=(L-w)/L*.5; if(m){ x[p]+=ex*m; x[p+1]+=ey*m; x[p+2]+=ez*m; x[q]-=ex*m; x[q+1]-=ey*m; x[q+2]-=ez*m; } } }
     this.fresh=false; }
   // 把节点交给显卡

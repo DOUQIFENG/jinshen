@@ -158,6 +158,6 @@ class Game{
   render(dt){ this.R.info.reset(); this.lens(dt); this.pipe.render(dt,this.t); }
 }
 // 上次打到第二章，或者网址后面是 #c2，就载入第二章
-let C=Game; if(globalThis.CHN===2) try{ C=(await import('./ch2.js')).make(Game,{ $,B,TEST }); }catch(e){ globalThis.oops?.(); throw e; }
+let C=Game; if(globalThis.CHN>1) try{ C=(await import(CHN===3?'./open.js':'./ch2.js')).make(Game,{ $,B,TEST }); }catch(e){ globalThis.oops?.(); throw e; }
 const G=new C(); globalThis.game=G; const gl2=()=>{ try{ return !!document.createElement('canvas').getContext('webgl2'); }catch{ return false; } };
 G.load().catch(e=>{ console.error(e); G.mode='fail'; globalThis.oops?.(!gl2()?'这个浏览器不支持 3D，请换一个浏览器打开':/^载入失败/.test(e.message)?'':'出错了'); });

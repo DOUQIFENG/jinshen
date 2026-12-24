@@ -6,8 +6,11 @@ export const CH=[
   { no:1,n:'第一章',name:'山门',seg:[['雪夜',0],['第一尊金刚',1],['第二尊金刚',2]] },
   { no:2,n:'第二章',name:'铜人堂',seg:[['进殿',0],['十八铜人',1],['叠罗汉',2],['那面镜子',3]] },
   { no:3,n:'第三章',name:'塔前' }];
+// 大世界自己一份
+export const WILD={ no:3,n:'四大部洲',name:'雪原' };
 const HINT=[['连着按打，第三下最重。','巨掌落下来的时候按抓，能接住。','石狮子、香炉、断下来的胳膊，举起来都能砸。','金刚跪下了，就上去砸它的头。'],
-  ['重的那一声落棍，听着点。','棍子落下来的时候按抓，连人一起甩出去。','站不稳的铜人能拎起来，当兵器抡。','木鱼不响，他们就不动。']];
+  ['重的那一声落棍，听着点。','棍子落下来的时候按抓，连人一起甩出去。','站不稳的铜人能拎起来，当兵器抡。','木鱼不响，他们就不动。'],
+  ['跑起来四只爪子一起用，比马快。','望得见的地方都走得到。','峭壁也能爬，慢一点。']];
 // 上次打到哪：st 是第几段，9 表示这一章打完了
 export const last=()=>{ try{ const o=JSON.parse(store.get('last')); if(o&&CH[o.ch-1]?.seg) return o; }catch{} return store.get('done2')?{ ch:2,st:9 }:store.get('done')?{ ch:2,st:0 }:store.get('stage')?{ ch:1,st:2 }:null; };
 export const mark=(ch,st)=>{ store.set('last',JSON.stringify({ ch,st })); const k='c'+ch; if(st>+(store.get(k)||0)) store.set(k,st); };
@@ -18,7 +21,7 @@ export class Front{
     this.tips=setInterval(()=>{ if(this.p==='boot') this.cap(this.ch,++this.hi); },4200); addEventListener('resize',()=>{ if(this.on) requestAnimationFrame(()=>this.focus(this.f,true)); }); }
   get on(){ return this.p!=='off'; }
   // 载入画面上的字
-  cap(ch,i=this.hi){ this.ch=ch; const c=CH[ch-1],L=HINT[ch-1]; document.body.dataset.ch=ch; $('#boot .cap .n').textContent=`${c.n}　${c.name}`; $('#boot .hint').textContent=L[i%L.length]; }
+  cap(ch,i=this.hi){ this.ch=ch; const c=ch===3?WILD:CH[ch-1],L=HINT[ch-1]; document.body.dataset.ch=ch; $('#boot .cap .n').textContent=`${c.n}　${c.name}`; $('#boot .hint').textContent=L[i%L.length]; }
   progress(k){ if(this.p!=='boot') return; $('#boot .r').style.strokeDashoffset=100-100*k; $('#pc').textContent=`载入中 ${Math.round(k*100)}%`; }
   // 换画面
   show(p){ if(p!==this.p) this.at=performance.now(); this.p=p; this.el.dataset.p=p; this.g.shot?.(p); }

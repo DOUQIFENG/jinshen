@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three/examples/jsm/":"./vendor/jsm/","postprocessing":"./vendor/pp.js","n8ao":"./vendor/n8ao.js"}}</script>
 </head>
 <body class="load">
-<script>var GO=null,CHN=1;(function(){var q=function(s,k){try{return JSON.parse(s.getItem('jinshen.'+k))}catch(e){return null}},S,L;try{S=sessionStorage;L=localStorage}catch(e){}if(S){GO=q(S,'go');try{S.removeItem('jinshen.go')}catch(e){}}var h=/\bc(\d)\b/.exec(location.hash),l=L?q(L,'last'):null;CHN=GO&&GO.ch||(h?+h[1]:l&&l.ch||(L&&q(L,'done')?2:1));if(CHN!==2)CHN=1;document.body.dataset.ch=CHN})()</script>
+<script>var GO=null,CHN=1;(function(){var q=function(s,k){try{return JSON.parse(s.getItem('jinshen.'+k))}catch(e){return null}},S,L;try{S=sessionStorage;L=localStorage}catch(e){}if(S){GO=q(S,'go');try{S.removeItem('jinshen.go')}catch(e){}}var h=/\bc(\d)\b/.exec(location.hash),l=L?q(L,'last'):null;CHN=GO&&GO.ch||(h?+h[1]:l&&l.ch||(L&&q(L,'done')?2:1));if(/\bw\b/.test(location.hash))CHN=3;else if(CHN!==2)CHN=1;document.body.dataset.ch=CHN})()</script>
 <canvas id="c" aria-label="游戏画面"></canvas>
 <div id="fade"></div><div class="bar top"></div><div class="bar bot"></div>
 <div id="boss"><span class="n"></span><div class="b"><i class="g"></i><i class="f"></i></div></div>
