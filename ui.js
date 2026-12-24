@@ -1,7 +1,7 @@
 // 界面：字幕、血条、按键、触屏
 const $=q=>document.querySelector(q);
 export class UI{
-  constructor(){ this.sub=$('#sub'); this.sp=$('#sub .t'); this.who=$('#sub .w'); this.t=0; this.q=[]; this.touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window; document.body.classList.toggle('touch',this.touch); this.hpv=100; this.bv=1; }
+  constructor(){ this.mice(); this.sub=$('#sub'); this.sp=$('#sub .t'); this.who=$('#sub .w'); this.t=0; this.q=[]; this.touch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window; document.body.classList.toggle('touch',this.touch); this.hpv=100; this.bv=1; }
   // 字幕：who 可空
   say(text,sec=3,who='',big=false){ this.q.length=0; this.show(text,sec,who,big); } add(text,sec=3,who=''){ if(this.t<=0) this.show(text,sec,who); else this.q.push([text,sec,who]); }
   show(text,sec,who='',big=false){ this.who.textContent=who; this.sp.textContent=text; this.sub.classList.toggle('big',big); this.sub.classList.remove('on'); void this.sub.offsetWidth; this.sub.classList.add('on'); this.t=sec; }
@@ -12,6 +12,8 @@ export class UI{
   bump(){ this.again($('#boss'),'bump'); }
   tip(h){ const e=$('#tip'); if(this.tp===h) return; this.tp=h; e.classList.toggle('on',!!h); if(h) e.innerHTML=h; }
   key(a){ return this.touch?{ atk:'打',grab:'抓',dodge:'闪' }[a]:{ atk:'左键 / J',grab:'右键 / K',dodge:'空格' }[a]; }
+  // 过场里鼠标不动就藏起来
+  mice(){ let t=0; addEventListener('mousemove',()=>{ const c=document.body.classList; if(!c.contains('cine')) return; c.add('mv'); clearTimeout(t); t=setTimeout(()=>c.remove('mv'),1800); }); }
   hud(v){ document.body.classList.toggle('hud',v); } cine(v){ document.body.classList.toggle('cine',v); }
   update(dt,hp,boss){ if(this.t>0){ this.t-=dt; if(this.t<=0){ const n=this.q.shift(); if(n) this.show(...n); else this.sub.classList.remove('on'); } } const k=Math.max(0,hp); if(k!==this.hpv){ if(k<this.hpv){ const e=$('#hp'); e.classList.remove('hurt'); void e.offsetWidth; e.classList.add('hurt'); } this.hpv=k; $('#hp .cord').style.clipPath=`inset(-6px ${100-k}% -6px -4px)`; $('#hp').classList.toggle('low',k<30); }
     const B=$('#boss'); B.classList.toggle('on',!!boss); if(boss){ if(boss.name!==this.bn){ this.bn=boss.name; B.querySelector('.n').textContent=boss.name; } const f=Math.max(0,Math.min(1,boss.v)); if(Math.abs(f-this.bv)>.002){ this.bv=f; B.querySelector('.f').style.transform=`scaleX(${f})`; B.querySelector('.g').style.transform=`scaleX(${f})`; } B.classList.toggle('open',!!boss.open); } }
