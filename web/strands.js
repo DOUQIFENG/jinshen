@@ -22,6 +22,8 @@ export class Strands{
     // 相邻两条线之间拉住（布）
     this.links=links.map(([i,j])=>{ const A=list[i],B=list[j],r=[]; for(let k=0;k<K;k++){ let s=0; for(let c=0;c<3;c++){ const e=A.p[c]+A.dir[c]*A.len*k/(K-1)-B.p[c]-B.dir[c]*B.len*k/(K-1); s+=e*e; } r.push(Math.sqrt(s)); } return [i,j,r]; }); }
   hide(grp){ this.off.add(grp); }
+  // 整把一起挪一点（跟着身子走，不算风）
+  shift(X,Y,Z){ const x=this.x,o=this.o; for(let i=0;i<x.length;i+=3){ x[i]+=X; o[i]+=X; x[i+1]+=Y; o[i+1]+=Y; x[i+2]+=Z; o[i+2]+=Z; } }
   // W: 骨头名 -> 世界矩阵；C: [{c 中心,r}]
   step(dt,W,C,wind){ const K=this.K,x=this.x,o=this.o,col=this.col; dt=Math.min(dt,1/30); if(dt<1e-5) return; const q6=dt*60, vr=Math.min(2,Math.max(.2,dt/(this.ld||dt))), f2=dt*dt; this.ld=dt;
     for(let i=0;i<this.n;i++){ const l=this.L[i],M=W[l.bone],i0=i*K*3; a.set(l.p[0],l.p[1],l.p[2]).applyMatrix4(M); d.set(l.dir[0],l.dir[1],l.dir[2]).transformDirection(M); const ax=a.x,ay=a.y,az=a.z,ux=d.x,uy=d.y,uz=d.z,seg=l.len/(K-1); let dx=ax-x[i0],dy=ay-x[i0+1],dz=az-x[i0+2];
