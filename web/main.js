@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { V, clamp, mix, ss, damp, tex, cap, U, HE, useSmall, LD, join, twoIndex, ahead } from './gfx.js';
 import { World, loadWorld, W as WU, stone } from './world.js';
+import { Road, loadRoad } from './road.js';
 import { Pipe, GR } from './pipe.js';
 import { FX } from './fx.js';
 import { Hero } from './hero.js';
@@ -21,8 +22,8 @@ class Game{
   // 画布、场景、镜头。先认一认显卡，定下用哪一档
   base(near,far){ const canvas=$('#c'), R=this.R=new T.WebGLRenderer({ canvas,antialias:false,powerPreference:'high-performance',stencil:false,preserveDrawingBuffer:TEST }); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.info.autoReset=false; decide(R.getContext()); this.low=!O.fine; useSmall(!O.tex,!O.geo); this.S=new T.Scene(); this.C=new T.PerspectiveCamera(56,1,near,far); LD.on=k=>{ if(this.mode==='load') this.front.progress(k); }; this.snd=new Snd(); canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); this.lost(); }); return canvas; }
   async load(){ const canvas=this.base(.12,1600), {R,S,C}=this, b='./assets/', lo=!O.geo;
-    const [A,HA,SA,puff,crack,plaque,RP]=await Promise.all([loadWorld(b),Hero.load(b),Statues.load(b),tex(b+'puff.webp'),tex(b+'crack.webp'),tex(b+'plaque.webp',true),loadPhys()]); this.plaque=plaque;
-    this.A=A; const W=this.W=new World(A,R,S,{ low:lo }); this.fx=new FX({ puff,crack },S,this.low); this.pipe=new Pipe(R,S,C,this.fx,this.low); this.hero=new Hero(HA,{ hat:W.solo('hat',.75),low:lo }); this.hero.addTo(S); twoIndex(this.hero.sk.mesh); SA.low=this.low; const q=new Statues(SA); q.addTo(S); this.st=[new Statue(q,0),new Statue(q,1)]; this.cam=new Cam(C); this.ph=new Phys(RP,{ cap:this.low?120:230 }); this.ui=new UI(); this.decor();
+    const [A,RA,HA,SA,puff,crack,plaque,RP]=await Promise.all([loadWorld(b),loadRoad(b),Hero.load(b),Statues.load(b),tex(b+'puff.webp'),tex(b+'crack.webp'),tex(b+'plaque.webp',true),loadPhys()]); this.plaque=plaque;
+    this.A=A; const W=this.W=new World(A,R,S,{ low:lo }); this.road=new Road(RA,A,W,S,{ low:lo }); this.fx=new FX({ puff,crack },S,this.low); this.pipe=new Pipe(R,S,C,this.fx,this.low); this.hero=new Hero(HA,{ hat:W.solo('hat',.75),low:lo }); this.hero.addTo(S); twoIndex(this.hero.sk.mesh); SA.low=this.low; const q=new Statues(SA); q.addTo(S); this.st=[new Statue(q,0),new Statue(q,1)]; this.cam=new Cam(C); this.ph=new Phys(RP,{ cap:this.low?120:230 }); this.ui=new UI(); this.decor();
     this.F=new Fight({ S,C,W,fx:this.fx,ph:this.ph,hero:this.hero,st:this.st,cam:this.cam,snd:this.snd,ui:this.ui,say:k=>this.line(k),vib:ms=>this.vib(ms) }); this.F.gl0=.22; const F=this.F; F.onDorm=(s,p,dir,it)=>this.dormHit(s,p,dir,it); F.onDie=()=>this.died(); F.onRip=(s,r)=>this.ripCam(s,r); F.onEv=(e,f)=>this.heroEvent(e,f); F.onHit=()=>this.ui.bump();
     this.story={ on:false,leave(){},abort(){} }; this.input=new Input(canvas,this.ui,{ active:()=>this.mode==='play'&&!this.paused,press:a=>{ this.F.press(a); this.pressed(a); },look:(x,y)=>{ if(this.mode==='play'&&!F.cut) this.cam.look(x,y); },pause:()=>this.pause(),any:()=>this.any() });
     F.setup(1); this.up(); }

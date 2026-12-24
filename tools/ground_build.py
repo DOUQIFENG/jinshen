@@ -37,16 +37,20 @@ for i in range(1,len(pts)-1,2):
     for s in (-1,1): p=V(*pts[i])+sd*s*2.9; K.box('block',p+V(0,.55,0),(.16,.75,.16),uvs=3.); K.box('glow',p+V(0,1.45,0),(.17,.20,.17)); K.box('block',p+V(0,1.75,0),(.34,.09,.34),uvs=3.); LAMPS.append([round(float(x),2) for x in p+V(0,1.45,0)])
 G['stairs']=K.get(); G['halls']=HALLS; G['lamps']=LAMPS
 # 松树：贴图画松枝，几何是层层枝片
-W=1024; im=Image.new('RGBA',(W,W),(0,0,0,0)); D=ImageDraw.Draw(im); r=np.random.default_rng(4)
+W=2048; im=Image.new('RGBA',(W,W),(0,0,0,0)); D=ImageDraw.Draw(im); r=np.random.default_rng(4)
 def spray(x0,y0,L,a,depth):
-    x1,y1=x0+np.cos(a)*L,y0+np.sin(a)*L; D.line([x0,y0,x1,y1],fill=(58,42,30,255),width=max(2,int(7-2*depth))); m=int(L/3.2)
+    """一枝：主梗、两边分叉，叉上一簇簇针叶往前斜"""
+    x1,y1=x0+np.cos(a)*L,y0+np.sin(a)*L; D.line([x0,y0,x1,y1],fill=(66,48,34,255),width=max(4,int(15-5*depth))); m=int(L/4.6)
     for i in range(m):
         t=i/m; px,py=x0+(x1-x0)*t,y0+(y1-y0)*t
-        for s in (-1,1): b=a+s*r.uniform(.45,1.0); l=r.uniform(26,46)*(1-.35*t); g=r.uniform(.6,1.2); up=np.sin(b)<-.1; cl=(int(34*g),int(56*g),int(40*g),255); D.line([px,py,px+np.cos(b)*l,py+np.sin(b)*l],fill=cl,width=2)
+        if depth==0 and t<.05: continue
+        for s in (-1,1): b=a+s*r.uniform(.30,.95); l=r.uniform(58,104)*(1-.38*t); g=r.uniform(.55,1.25); tip=r.uniform(0,1); cl=(int((30+26*tip)*g),int((58+30*tip)*g),int((40+10*tip)*g),255); D.line([px,py,px+np.cos(b)*l,py+np.sin(b)*l],fill=cl,width=int(r.integers(4,7)))
     if depth<2:
-        for i in range(5 if depth==0 else 3):
-            t=.18+.74*i/5; s=-1 if i%2 else 1; spray(x0+(x1-x0)*t,y0+(y1-y0)*t,L*(.52-.25*t),a+s*r.uniform(.55,.8),depth+1)
-spray(W*.03,W*.52,W*.90,0,0); a=np.array(im).astype(float); al=a[...,3]/255; snow=np.array(Image.fromarray((al*255).astype('u1')).filter(ImageFilter.GaussianBlur(9))).astype(float)/255; rr=fbm(np.stack([*np.meshgrid(np.arange(W)/W,np.arange(W)/W,indexing='ij'),np.zeros((W,W))],-1).reshape(-1,3),9,4).reshape(W,W); k=np.clip((snow-.42+rr*.5)*3.2,0,1)*.9; col=a[...,:3]/255; col=col*(1-k[...,None])+np.array([.80,.87,.95])*k[...,None]; al2=np.maximum(al,np.clip((snow-.55+rr*.35)*5,0,1)); im2=Image.fromarray((np.dstack([col,al2])*255).astype('u1')); im2=im2.resize((512,512),Image.LANCZOS); im2.save('build/pine.webp',quality=86,method=5)
+        n=7 if depth==0 else 4
+        for i in range(n):
+            t=.10+.80*i/n; s=-1 if i%2 else 1; spray(x0+(x1-x0)*t,y0+(y1-y0)*t,L*(.56-.30*t),a+s*r.uniform(.50,.78),depth+1)
+spray(W*.02,W*.52,W*.93,0,0); a=np.array(im).astype(float); al=a[...,3]/255; snow=np.array(Image.fromarray((al*255).astype('u1')).filter(ImageFilter.GaussianBlur(20))).astype(float)/255; rr=fbm(np.stack([*np.meshgrid(np.arange(W)/W,np.arange(W)/W,indexing='ij'),np.zeros((W,W))],-1).reshape(-1,3),9,5).reshape(W,W); k=np.clip((snow-.60+rr*.62)*3.6,0,1)*.92; from sdf import dilate
+rgb=dilate(a[...,:3]/255,al>.5); fine=fbm(np.stack([*np.meshgrid(np.arange(W)/W,np.arange(W)/W,indexing='ij'),np.ones((W,W))],-1).reshape(-1,3),60,3).reshape(W,W); col=rgb*(1-k[...,None])+(np.array([.80,.87,.95])*(1+.12*fine)[...,None])*k[...,None]; al2=np.maximum(al,np.clip((snow-.72+rr*.42)*6,0,1)); im2=Image.fromarray((np.dstack([np.clip(col,0,1),al2])*255).astype('u1')); im2=im2.resize((1024,1024),Image.LANCZOS); im2.save('build/pine.webp',quality=70,alpha_quality=80,method=6)
 def pine(seed,H):
     r=np.random.default_rng(seed); K=Kit(); bend=lambda y: V(.35*np.sin(y*.35+seed),y,.3*np.cos(y*.3+seed*2)) - V(.35*np.sin(seed),0,.3*np.cos(seed*2)); ys=np.linspace(-.6,H,10)
     for a,b in zip(ys[:-1],ys[1:]): ra,rb=[.24*(1-max(0,q)/H*.88)*H/9 for q in (a,b)]; A,B=bend(a),bend(b); t=np.linspace(0,2*np.pi,8); v=np.vstack([np.stack([A[0]+ra*np.cos(t),t*0+A[1],A[2]+ra*np.sin(t)],1),np.stack([B[0]+rb*np.cos(t),t*0+B[1],B[2]+rb*np.sin(t)],1)]); n=np.vstack([np.stack([np.cos(t),t*0,np.sin(t)],1)]*2); i=np.arange(7); K.raw('bark',v,n,np.stack([np.tile(t/6.28,2),np.repeat([a/2,b/2],8)],1),np.vstack([np.stack([i,i+8,i+9],1),np.stack([i,i+9,i+1],1)]))

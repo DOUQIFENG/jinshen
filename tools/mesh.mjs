@@ -10,10 +10,11 @@ const AT={ p:8,nr:4,u:4,u2:4,si:4,sw:4,co:4,ba:4,bl:4 };
 const KEEP=(pack,k)=>{ const c=k.includes('#');
   if(pack==='statue'&&/^(core|post)/.test(k)) return k.startsWith('core')?[.18,.12,.08]:[.55,.55,.05]; if(pack==='statue') return c?[1,.6,.02]:[1,.42,.012]; if(pack==='head') return c?[1,.55,.02]:[1,.45,.010]; if(pack.startsWith('props')) return c?[1,.6,.02]:[1,.5,.012]; if(pack==='demon') return [1,.72,.006]; if(pack==='people') return [1,.7,.006]; if(pack==='bronze') return [1,.52,.010];
   if(pack==='env2'){ if(/^hall\.(lacq|paint|gold)$/.test(k)) return [.92,.42,.006]; if(k==='hall.block') return [1,.5,.004]; if(k==='hall.brick') return [1,.6,.003]; return [1,.8,.004]; }
+  if(pack==='env3'){ if(k.startsWith('pine')) return [1,1,0]; if(k==='s.snowS') return [1,.6,.01]; if(/\.(rope|cloth|sign|glow|paint|ice|snowc)$/.test(k)) return [1,1,0]; if(k.endsWith('.road')) return [.85,.42,.004]; if(k.endsWith('.rock')) return [.9,.5,.012]; return [1,.55,.004]; }
   if(pack==='env'){ if(k.startsWith('far.')) return [.55,.30,.02]; if(k.startsWith('near.')) return [1,.62,.004]; if(k==='snow') return [1,.6,.01]; if(k==='floor') return [1,.55,.004]; }
   return [1,1,0]; };
 // 粗索引留多少面，w 表示先按位置焊接（只看外形，不管贴图接缝）
-const COARSE=(pack,k)=>pack==='env2'?null:pack==='env'?(k.startsWith('far.')?[.34,.05,false]:null):pack==='people'?null:pack==='bronze'?[.16,.06,true]:[k.includes('#')?.24:.10,.05,true];
+const COARSE=(pack,k)=>pack==='env2'||pack==='env3'?null:pack==='env'?(k.startsWith('far.')?[.34,.05,false]:null):pack==='people'?null:pack==='bronze'?[.16,.06,true]:[k.includes('#')?.24:.10,.05,true];
 const only=process.argv.slice(2), L=(only.length?only:fs.readdirSync(R).filter(f=>f.endsWith('.json')&&f!=='snd.json').map(f=>f.slice(0,-5)));
 function build(name,lod){ const ENV=name.startsWith('env'); const j=JSON.parse(fs.readFileSync(R+name+'.json')), b=fs.readFileSync(R+name+'.bin'), out={}, parts=[]; let off=0,t0=0,t1=0,t2=0,raw=0;
   for(const [k,d] of Object.entries(j)){ if(k[0]==='_'){ out[k]=d; continue; } const n=d.n, big=n>65535, src=b.buffer.slice(b.byteOffset+d.ix,b.byteOffset+d.ix+d.i*(big?4:2)); let ix=Uint32Array.from(big?new Uint32Array(src):new Uint16Array(src)); t0+=ix.length/3; const at=Object.keys(AT).filter(a=>d[a]!==undefined), get=a=>new Uint8Array(b.buffer.slice(b.byteOffset+d[a],b.byteOffset+d[a]+n*AT[a])), V={}; for(const a of at) V[a]=get(a);
