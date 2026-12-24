@@ -1,8 +1,12 @@
 // 天：日月星、晨昏、极光、云、远处的空气。所有材质共用一套"空气"，远山和天接得上
 import * as T from 'three';
 import { clamp, mix, ss } from './gfx.js';
-export const SKY=new Float32Array(13*4), UW={ uSky:{ value:SKY }, uT:{ value:0 } };
+export const NLP=12, LP=new Float32Array(NLP*4), LC=new Float32Array(NLP*4), SKY=new Float32Array(13*4), UW={ uSky:{ value:SKY }, uT:{ value:0 }, uLp:{ value:LP }, uLc:{ value:LC } };
 // 0 日(月)方向,强 1 天顶色,霾浓 2 天边色,霾厚 3 日晕色,云 4 月方向,星 5 镜头海拔,风雪,极光,天边高 6 须弥山方向 7 须弥山映过来的光 8 云色,时间 9 地面回光
+// 夜里的灯：最近的十来盏一次算完，所有材质共用
+const LMP=`uniform vec4 uLp[12],uLc[12];
+vec3 lampL(vec3 p,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<NLPS;i++){ vec4 q=uLp[i]; if(q.w<=0.) break; vec3 d=q.xyz-p; float r=dot(d,d); if(r<q.w){ float k=1.-r/q.w; s+=uLc[i].rgb*(.28+.72*max(dot(n,d)*inversesqrt(r+.05),0.))*k*k/(r*.42+1.1); } } return s; }
+`;
 export const AIR=`uniform vec4 uSky[13];
 vec3 skyAmb(vec3 n){ float k=n.y*n.y; return mix(uSky[11].rgb,n.y>0.?uSky[10].rgb:uSky[12].rgb,k); }
 vec3 airCol(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uSky[2].rgb,uSky[1].rgb,1.-exp(-h*uSky[5].w)); float s=max(dot(d,uSky[0].xyz),0.); s*=s; float s4=s*s*s; c+=uSky[3].rgb*(s4*.30+pow(s,40.)*.85)*(1.-h*.55); vec2 q=normalize(d.xz+1e-5); float g=max(dot(q,uSky[6].xy),0.); c+=uSky[7].rgb*pow(g,5.)*exp(-h*5.5); return c; }
@@ -10,8 +14,8 @@ vec3 airExt(vec3 v){ float d=length(v),a=uSky[5].x,Hs=uSky[2].w,b=uSky[1].w,dh=v
 vec3 airMix(vec3 c,vec3 v){ vec3 T=airExt(v); vec3 d=v/max(length(v),1e-4); return c*T+airCol(vec3(d.x,max(d.y,0.),d.z))*(1.-T); }`;
 let done=false;
 // 换掉三维库自带的雾和投影：雾按空气算；三百米外换一段更细的深度
-export function patch(){ if(done) return; done=true; const K=T.ShaderChunk; K.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif'; K.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif'; K.fog_pars_fragment='#ifdef USE_FOG\nvarying vec3 vAir;\n'+AIR+'\n#endif'; K.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=airMix(gl_FragColor.rgb,vAir);\n#endif';
-  K.project_vertex+='\nif(gl_Position.w>300.) gl_Position.z=gl_Position.w-60.18;'; for(const k of ['standard','physical','basic','lambert','phong','sprite','points']) if(T.ShaderLib[k]) T.ShaderLib[k].uniforms.uSky=UW.uSky; }
+export function patch(low){ if(done) return; done=true; const K=T.ShaderChunk; K.lights_fragment_end+='\n#ifdef USE_FOG\nif(uLp[0].w>0.) reflectedLight.indirectDiffuse+=material.diffuseColor*lampL(cameraPosition+vAir,inverseTransformDirection(normal,viewMatrix));\n#endif'; K.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vAir;\n#endif'; K.fog_vertex='#ifdef USE_FOG\nvAir=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif'; K.fog_pars_fragment='#ifdef USE_FOG\nvarying vec3 vAir;\n'+AIR+LMP.replace('NLPS',low?6:NLP)+'\n#endif'; K.fog_fragment='#ifdef USE_FOG\ngl_FragColor.rgb=airMix(gl_FragColor.rgb,vAir);\n#endif';
+  K.project_vertex+='\nif(gl_Position.w>300.) gl_Position.z=gl_Position.w-60.18;'; for(const k of ['standard','physical','basic','lambert','phong','sprite','points']) if(T.ShaderLib[k]) Object.assign(T.ShaderLib[k].uniforms,{ uSky:UW.uSky,uLp:UW.uLp,uLc:UW.uLc }); }
 export const NEAR=.1, FAR=-.9;
 // 一天里的几个时辰：[时, 日月强, 光色, 天顶, 天边, 日晕, 环境光, 星]
 const H=[[0,.95,[.62,.76,1.],[.018,.031,.072],[.062,.094,.168],[.10,.14,.21],.30,1],[4.6,.85,[.60,.74,1.],[.021,.036,.084],[.074,.106,.184],[.10,.13,.20],.30,1],[5.9,.50,[1.,.62,.42],[.06,.11,.24],[.52,.34,.30],[.90,.42,.20],.55,.25],[7.2,2.0,[1.,.74,.50],[.11,.22,.46],[.66,.56,.50],[1.0,.62,.34],.85,0],[10,3.1,[1.,.93,.82],[.10,.25,.58],[.52,.66,.84],[.75,.66,.50],1,0],[14,3.2,[1.,.95,.86],[.10,.25,.58],[.52,.66,.84],[.75,.66,.50],1,0],[17,2.3,[1.,.78,.54],[.12,.22,.46],[.70,.58,.48],[1.05,.62,.32],.85,0],[18.4,.65,[1.,.50,.30],[.08,.11,.24],[.62,.30,.22],[1.1,.40,.16],.50,.15],[19.6,.72,[.62,.74,1.],[.028,.046,.10],[.11,.12,.19],[.12,.13,.20],.32,.9],[24,.95,[.62,.76,1.],[.018,.031,.072],[.062,.094,.168],[.10,.14,.21],.30,1]];

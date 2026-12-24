@@ -50,13 +50,15 @@ typedef struct { f x,z,y,w; } P4; static P4 ln[MP]; static b8 lt[MP]; static int
 typedef struct { f x,z,y,r,a,s; int t; u h; } PO; static PO po[MO]; static int no=0;
 typedef struct { f x,z,l,r,R[32]; } LK; static LK lk[64]; static int nk=0;
 #define GC 512
+// 各种地方外头的田有多宽（米）
+static const f FW[21]={0,430,330,250,150,0,0,0,80,0,0,0,0,0,0,0,0,0,0,0,0};
 static int gh[GC*GC],gn[MP*2],gs[MP*2],gm=0, ph[GC*GC],pn[MO*6],ps[MO*6],pm=0;
 static int sl[4000],sn_=0,pl[600],pn_=0; static f sx0,sz0,sx1,sz1;
 EX int cap(int k){ return k==0?MP:k==1?MO:k==2?LN+4:k==3?TB:k==4?NT:0; }
 EX void* mem(int k){ switch(k){ case 0:return low; case 1:return ln; case 2:return lt; case 3:return po; case 4:return lk; case 5:return tat; } return 0; }
 static inline int gc(d v){ int i=(int)FL((v+HALF)/1024.); return i<0?0:i>=GC?GC-1:i; }
 EX void index_(int nl_,int no_,int nk_){ nl=nl_; no=no_; nk=nk_; gm=pm=0; for(int i=0;i<GC*GC;i++) gh[i]=ph[i]=-1; for(int i=0;i<nl-1;i++){ if(lt[i]&128) continue; const P4*a=ln+i,*b=a+1; f R=lt[i]==0?190:60; int x0=gc(mnf(a->x,b->x)-R),x1=gc(mxf(a->x,b->x)+R),z0=gc(mnf(a->z,b->z)-R),z1=gc(mxf(a->z,b->z)+R); for(int z=z0;z<=z1;z++) for(int x=x0;x<=x1;x++){ if(gm>=MP*2) return; gs[gm]=i; gn[gm]=gh[z*GC+x]; gh[z*GC+x]=gm++; } }
-  for(int i=0;i<no;i++){ f R=po[i].r*1.7f+30; int x0=gc(po[i].x-R),x1=gc(po[i].x+R),z0=gc(po[i].z-R),z1=gc(po[i].z+R); for(int z=z0;z<=z1;z++) for(int x=x0;x<=x1;x++){ if(pm>=MO*6) return; ps[pm]=i; pn[pm]=ph[z*GC+x]; ph[z*GC+x]=pm++; } } }
+  for(int i=0;i<no;i++){ f R=mxf(po[i].r*1.7f+30,po[i].r+FW[po[i].t%21]*1.25f+40); int x0=gc(po[i].x-R),x1=gc(po[i].x+R),z0=gc(po[i].z-R),z1=gc(po[i].z+R); for(int z=z0;z<=z1;z++) for(int x=x0;x<=x1;x++){ if(pm>=MO*6) return; ps[pm]=i; pn[pm]=ph[z*GC+x]; ph[z*GC+x]=pm++; } } }
 EX void* tslot(int t){ for(int i=0;i<NT;i++) if(town_[i]==t+1) return tile[i]; int b=0; for(int i=1;i<NT;i++) if(tage[i]<tage[b]) b=i; if(town_[b]) tat[town_[b]-1]=-1; town_[b]=t+1; tage[b]=++tclk; ci=cj=-1; return tile[b]; }
 EX void tdone(int t){ for(int i=0;i<NT;i++) if(town_[i]==t+1) tat[t]=i; ci=cj=-1; }
 EX void tuse(int t){ if(tat[t]>=0) tage[tat[t]]=++tclk; }
@@ -71,12 +73,17 @@ EX void unwarp(d*p,int n){ for(int i=0;i<n;i++){ d X=p[i*2],Z=p[i*2+1],x=X,z=Z; 
 // ---------- 每个地方是什么 ----------
 // 0 北洲 1 南洲 2 东洲 3 西洲 4 须弥山和七金山 5 铁围山
 static int zone(d x,d z){ d r2=x*x+z*z; if(r2<90000.*90000.) return 4; if(r2>229000.*229000.) return 5; d ax=x<0?-x:x,az=z<0?-z:z; return az>ax?(z<0?0:1):(x>0?2:3); }
-typedef struct { f h,wat,rock,path,ice,bh,g,veg,snow; int zn; } SF;
+typedef struct { f h,wat,rock,path,ice,bh,g,veg,snow; int zn,fld; } SF;
+// 人踩出来的地：城镇最光，村子一块块
+// 铺了砖的院子和广场
+static const f PAV[21]={0,30,15,0,0,0,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+static inline u hs_u(int j){ return hs(j,17,606)>>4; }
+static const f TRD[21]={.9f,1.1f,1.05f,.86f,.84f,.92f,.8f,1.f,.84f,1.05f,.8f,.55f,.85f,.95f,.8f,.5f,.35f,1.1f,.4f,0,0};
 #define NOW -9999.f
 #define SQR(v) ((v)*(v))
-static void surf(d x,d z,f cut,SF*o){ f gx,gz,wx_,wz_; warp(x,z,&wx_,&wz_); f h=base(x+wx_,z+wz_,&gx,&gz),g=SQ(gx*gx+gz*gz); int zn=zone(x,z); f wat=0,rock=0,path=0,ice=0; o->bh=h; o->g=g; o->zn=zn; f land=ss(-30,25,h),lq=0,ll=0,rv=-1e5f;
+static void surf(d x,d z,f cut,SF*o){ f gx,gz,wx_,wz_; warp(x,z,&wx_,&wz_); f h=base(x+wx_,z+wz_,&gx,&gz),g=SQ(gx*gx+gz*gz); int zn=zone(x,z); f wat=0,rock=0,path=0,ice=0,trd=0,fn=0,fm=0,hv,fa=0,pw=NOW,fty=-1; o->bh=h; o->g=g; o->zn=zn; f land=ss(-30,25,h),lq=0,ll=0,rv=-1e5f;
   for(int i=0;i<nk;i++){ f X=(f)(x-lk[i].x),Z=(f)(z-lk[i].z); f D=X*X+Z*Z,l=lk[i].l; if(D<SQR(lk[i].r+700)){ f a=__builtin_fabsf(X)+__builtin_fabsf(Z)+1e-3f,t=X/a; t=(Z<0?3-t:1+t)*8; int q=(int)t; t-=q; f R=mx(lk[i].R[q&31],lk[i].R[(q+1)&31],t)+150,e=SQ(D),w_=ss(R+260,R+20,e); if(w_>lq){ lq=w_; ll=l; } f rim=l+.9f-.055f*mxf(0,R-e)-.20f*mxf(0,e-R-25); f hi=h>=l+1?l+.9f-.20f*mxf(0,e-R-25):rim; if(hi>rv) rv=hi; if(h>=l+1) continue; if(e<R) wat=l; if(h<rim) h=rim; } }
-  if(h<-2500){ o->h=h; o->wat=NOW; o->rock=1; o->path=o->ice=o->veg=o->snow=0; return; }
+  o->fld=0; if(h<-2500){ o->h=h; o->wat=NOW; o->rock=1; o->path=o->ice=o->veg=o->snow=0; return; }
   f dry=ss(1.5f,16,h-wat); if(lq>0&&wat<ll) dry=mx(dry,ss(1.5f,16,h-ll),lq); f m=ss(.13f,.42f,g); 
   if(m>0&&zn!=4) h+=(rdg(x,z,1150,3,101+zn*5,cut)+.05f)*mnf(g,.9f)*96*m*dry;
   if(zn==0){ f amp=mnf(g,.95f),X=gx,Z=gz; if(m>0){ f k=(m*.85f+.15f)*dry,wl=430; f lim[5]={.085f,.085f,.075f,.055f,.035f}; for(int i=0;i<5;i++){ f w=fade(wl,cut); if(w<=0) break; h+=gully(x,z,wl,&X,&Z,amp*wl*lim[i]*k*w,11+i); wl*=.5f; } }
@@ -85,35 +92,47 @@ static void surf(d x,d z,f cut,SF*o){ f gx,gz,wx_,wz_; warp(x,z,&wx_,&wz_); f h=
     f pl=(1-ss(.10f,.42f,g))*dry; if(pl>0){ d u=x*.94+z*.34,v=-x*.34+z*.94; f big=nz(u/520,v/240,41); h+=(big*7.5f+rdg(u*.5,v,150,2,43,cut)*2.6f)*pl*fade(200,cut); h+=rdg(u*.34,v,30,3,47,cut)*.75f*pl; h+=nz(u*.22/5.2,v/5.2,53)*.13f*pl*fade(5.2f,cut);
       f t=nz(x/610,z/610,57)+.35f*nz(x/170,z/170,58); f T=ss(.50f,.74f,t)*pl*fade(60,cut); if(T>0){ f a=T*(16+30*U1(hs((int)FL(x/900),(int)FL(z/900),5)))*(.7f+.6f*nz(x/64,z/64,59)); h+=a; h+=rdg(x,z,26,3,61,cut)*2.8f*T; rock=mxf(rock,ss(.14f,.7f,T)*.9f); } }
   } else if(zn==1){ f amp=mnf(g,.8f),X=gx,Z=gz; if(m>0){ f k=m*dry,wl=430; f lim[4]={.075f,.072f,.060f,.040f}; for(int i=0;i<4;i++){ f w=fade(wl,cut); if(w<=0) break; h+=gully(x,z,wl,&X,&Z,amp*wl*lim[i]*k*w,111+i); wl*=.5f; } }
-    f st=SQ(X*X+Z*Z); rock=ss(.80f,1.12f,st+.25f*nz(x/90,z/90,131))*dry; if(rock>0){ h+=strat(h+nz(x/170,z/170,132)*34,27,.32f)*.42f*rock*fade(40,cut)*ss(-.10f,.35f,nz(x/480,z/480,133)); h+=rdg(x,z,28,4,137,cut)*2.8f*rock; } f pl=(1-m)*dry; h+=(fbm(x,z,210,3,.5f,141,cut)*4.2f)*pl+fbm(x,z,24,3,.5f,147,cut)*.34f*dry;
+    f st=SQ(X*X+Z*Z); rock=ss(.80f,1.12f,st+.25f*nz(x/90,z/90,131))*dry; if(rock>0){ h+=strat(h+nz(x/170,z/170,132)*34,27,.32f)*.42f*rock*fade(40,cut)*ss(-.10f,.35f,nz(x/480,z/480,133)); h+=rdg(x,z,28,4,137,cut)*2.8f*rock; } f pl=(1-m)*dry; fn=fbm(x,z,24,3,.5f,147,cut)*.34f*dry; h+=(fbm(x,z,210,3,.5f,141,cut)*4.2f)*pl+fn;
   } else if(zn==2){ f amp=mnf(g,.95f),X=gx,Z=gz,dk=ss(-140,-20,h); if(m>0){ f k=m,wl=430; f lim[4]={.08f,.078f,.065f,.042f}; for(int i=0;i<4;i++){ f w=fade(wl,cut); if(w<=0) break; h+=gully(x,z,wl,&X,&Z,amp*wl*lim[i]*k*w*dk,211+i); wl*=.5f; } }
     // 一根根拔起来的石峰，海里也有
     f den=ss(-.05f,.45f,nz(x/5200,z/5200,221))*(1-ss(.30f,.62f,g))*dk; if(den>0){ d Xc=x/460,Zc=z/460; Xc+=nz(x/330,z/330,222)*.18f; Zc+=nz(x/330,z/330,223)*.18f; int I=(int)FL(Xc),J=(int)FL(Zc); f a=Xc-I,b=Zc-J,T=0; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ u q=hs(I+i,J+j,224); if(((q>>5)&255)>den*225) continue; f px=a-i-.2f-.6f*U1(q),pz=b-j-.2f-.6f*U2(q),r=.17f+.20f*(((q>>3)&255)/255.f),D=SQ(px*px+pz*pz)/r; f p=ss(1.12f,.42f,D)*(1-.22f*D)*(90+230*(((q>>11)&255)/255.f)); if(p>T) T=p; } if(T>0){ h+=T*fade(120,cut); rock=mxf(rock,ss(8,40,T)*.75f); h+=strat(h+nz(x/120,z/120,225)*20,31,.3f)*.5f*ss(8,60,T)*fade(40,cut); } }
-    f st=SQ(X*X+Z*Z); rock=mxf(rock,ss(.92f,1.25f,st))*ss(-4,3,h); if(rock>0) h+=rdg(x,z,30,4,237,cut)*3.f*rock; h+=fbm(x,z,170,3,.5f,241,cut)*3.4f*dry*(1-m)+fbm(x,z,22,3,.5f,247,cut)*.34f*dry;
+    f st=SQ(X*X+Z*Z); rock=mxf(rock,ss(.92f,1.25f,st))*ss(-4,3,h); if(rock>0) h+=rdg(x,z,30,4,237,cut)*3.f*rock; fn=fbm(x,z,22,3,.5f,247,cut)*.34f*dry; h+=fbm(x,z,170,3,.5f,241,cut)*3.4f*dry*(1-m)+fn;
   } else if(zn==3){ f amp=mnf(g,.95f),X=gx,Z=gz; if(m>0){ f k=m*dry,wl=430; f lim[4]={.085f,.08f,.07f,.045f}; for(int i=0;i<4;i++){ f w=fade(wl,cut); if(w<=0) break; h+=gully(x,z,wl,&X,&Z,amp*wl*lim[i]*k*w,311+i); wl*=.5f; } }
     f st=SQ(X*X+Z*Z); rock=ss(.62f,.95f,st)*dry; f pl=(1-ss(.07f,.24f,g))*dry;
     // 台地
     f t=nz(x/3400,z/3400,331)+.45f*nz(x/900,z/900,332)+.16f*nz(x/240,z/240,333); f M=ss(.34f,.40f,t)*pl; f M2=ss(.50f,.545f,t)*pl; if(M>0){ f a=(M*58+M2*66)*fade(150,cut); h+=a; f e=M*(1-M)*4+M2*(1-M2)*4; rock=mxf(rock,cl(e*1.4f,0,1)); h+=strat(h+nz(x/160,z/160,334)*9,13,.24f)*.8f*cl(e,0,1)*fade(30,cut); }
     // 沙丘：一面缓一面陡，脊是弯的
     f sd=ss(-.18f,.22f,nz(x/7600,z/7600,341)-.9f*M)*pl; if(sd>0){ d wx=x+nz(x/420,z/420,342)*95,wz=z+nz(x/420,z/420,343)*95; f c=0; f p=(f)((wx*.86+wz*.5)/265.); p-=FF(p); c=p<.70f?ss(0,.70f,p):1-ss(.70f,1.f,p); f A=13+11*nz(x/900,z/900,344); h+=c*A*sd*fade(200,cut); d q=(wx*.60-wz*.8)/74.; f p2=(f)(q-FL(q)); h+=(p2<.72f?p2/.72f:(1-p2)/.28f)*3.1f*sd*fade(74,cut); h+=nz(x/3.1+nz(x/17,z/17,346)*1.6f,z/9.,345)*.05f*sd*fade(3.1f,cut); }
-    if(rock>0){ h+=strat(h+nz(x/190,z/190,336)*22,19,.27f)*.55f*rock*fade(30,cut)*ss(-.25f,.2f,nz(x/600,z/600,335)); h+=rdg(x,z,24,4,337,cut)*2.2f*rock; } h+=fbm(x,z,60,3,.5f,347,cut)*.8f*(1-sd)*dry; if(sd>0) path=0; o->ice=sd; ice=sd;
+    if(rock>0){ h+=strat(h+nz(x/190,z/190,336)*22,19,.27f)*.55f*rock*fade(30,cut)*ss(-.25f,.2f,nz(x/600,z/600,335)); h+=rdg(x,z,24,4,337,cut)*2.2f*rock; } h+=fbm(x,z,60,3,.5f,347,cut)*.8f*(1-sd)*dry; fn=h-o->bh;
   } else { f amp=mnf(g,1.5f),X=gx,Z=gz,k=ss(.12f,.4f,g)*dry; f wl=700; f lim[5]={.12f,.11f,.10f,.09f,.07f}; if(k>0) for(int i=0;i<5;i++){ f w=fade(wl,cut); if(w<=0) break; h+=gully(x,z,wl,&X,&Z,amp*wl*lim[i]*k*w,411+i+zn*20); wl*=.5f; } f st=SQ(X*X+Z*Z); rock=ss(.55f,.95f,st)*dry; if(rock>0){ f per=zn==4?90:55; h+=strat(h+nz(x/420,z/420,431)*70+nz(x/130,z/130,432)*22,per,.26f)*.60f*rock*fade(per*1.4f,cut)*ss(-.35f,.15f,nz(x/900,z/900,433)); h+=rdg(x,z,60,5,437,cut)*(zn==5?9.f:5.f)*rock; } h+=fbm(x,z,120,4,.5f,441,cut)*3.f*dry; }
   if(h<rv) h=rv;                                    // 湖岸不许被沟壑切得比水面低
   // 城、村、寨子脚下的平地（河从里头穿过去，所以先平地、再挖河）
-  for(int i=0;i<pn_;i++){ const PO*p=po+pl[i]; if(p->t==20) continue; f X=(f)(x-p->x),Z=(f)(z-p->z),D=X*X+Z*Z,R=p->r; if(D>R*R*2.89f) continue; D=SQ(D); f k=ss(R*1.02f,R*1.62f,D); h=mx(p->y+(h-p->y)*p->s,h,k); if(k<.6f) rock*=k; }
+  hv=h-fn; f pav=0,ins=0; const int fz=zn>0&&zn<4;
+  for(int i=0;i<pn_;i++){ const PO*p=po+pl[i]; if(p->t==20) continue; f X=(f)(x-p->x),Z=(f)(z-p->z),D=X*X+Z*Z,R=p->r; if(fz&&FW[p->t]>0&&D<SQR(R+FW[p->t]*1.25f)){ f e=SQ(D)+nz(x/95,z/95,601)*46,q=ss(R*.97f,R*1.09f,SQ(D))*ss(R+FW[p->t],R+FW[p->t]*.84f,e); if(q>fm){ fm=q; fa=p->a; } } if(D>R*R*2.89f) continue; D=SQ(D); f k=ss(R*1.02f,R*1.62f,D); if(p->t!=8||h>p->y) h=mx(p->y+(h-p->y)*p->s,h,k); if(p->t!=8||hv>p->y) hv=mx(p->y+(hv-p->y)*p->s,hv,k); if(PAV[p->t]>0&&D<PAV[p->t]) pav=1; { f q=ss(R*1.12f,R*.96f,D); if(q>ins) ins=q; } if(k<.6f) rock*=k; if(p->t<21&&TRD[p->t]>0){ f e=D+nz(x/15,z/15,87)*R*.16f; f w_=TRD[p->t]*ss(R*.98f,R*.62f,e); w_=ss(.18f,.80f,w_*(.62f+.75f*(nz(x/11,z/11,88)*.6f+.5f))); if(w_>trd) trd=w_; } }
+  // 田：顺着地势一层层平出来，田埂隔开。ice 在这三洲当“是不是田”，veg 记种的什么
+  if(fm>.02f&&zn!=0){ fm*=ss(.30f,.20f,g)*ss(1.2f,3.f,h-wat)*(1-lq)*ss(-.42f,-.20f,nz(x/210,z/210,602)); f kf=ss(.30f,.55f,fm); if(kf>0){ f G=9e9f; { f a=gx,b=gz; if(zn!=3){ f wl=zn==1?210:170,am=(zn==1?4.2f:3.4f)*(1-m)*dry; u sd=zn==1?141:241; f n0=fbm(x,z,wl,2,.5f,sd,1); a+=(fbm(x+7,z,wl,2,.5f,sd,1)-n0)*am/7; b+=(fbm(x,z+7,wl,2,.5f,sd,1)-n0)*am/7; } G=mxf(SQ(a*a+b*b),.010f); }
+    f st=zn==1?1.3f:zn==2?1.2f:.85f,t=hv/st,L=FF(t),fr=t-L,tw=st/G; f c=cs(fa),s=sn(fa); f X=(f)(x*c-z*s),Z=(f)(x*s+z*c); f wv=nz(x/75,z/75,603)*10; f V=(Z+wv)/25.f; int J=(int)FF(V); f dv=V-J; dv=mnf(dv,1-dv)*25; f U_=(X+wv*.8f+(hs_u(J)%40))/43.f; int I=(int)FF(U_); f du=U_-I; du=mnf(du,1-du)*43; if(tw<17){ dv=99; J=0; } u q=hs(I,J*7+(int)L*131,604);
+    f up=(1-fr)*tw,dn_=fr*tw,rw=mnf(1.9f,tw*.32f); f k=ss(rw,0,up),bw=mnf(1,tw/7),b=mxf(ss(2.1f*bw,.9f*bw,dn_),mxf(ss(1.5f,.5f,du),ss(1.5f,.5f,dv))); f y=(L+.5f+k)*st+.30f*b*(1-k); int ty; f r=(q&1023)/1024.f,kd=nz(x/900,z/900,605); if(zn==3) ty=r<.34f?2:r<.62f?3:r<.80f?5:1; else if(kd>.12f) ty=r<.52f?2:r<.70f?1:r<.80f?3:r<.92f?5:0; else if(kd<-.28f) ty=r<.40f?0:r<.80f?1:r<.90f?3:5; else ty=r<.48f?1:r<.66f?0:r<.78f?3:r<.92f?4:5; if(G>.17f&&zn==2&&r>.35f) ty=6;
+    h=mx(h,y,kf*fade(26,cut)); rock*=1-kf; ice=mxf(.022f,kf*(1-ss(.06f,.62f,mxf(b,k)))); fty=ty; if(ty==0&&kf>.95f){ h-=.10f*(1-mxf(b,k)); pw=(L+.5f)*st+.13f; } } }
   // 水
   if(sn_){ f y,w,D=lined(x,z,0,&y,&w); if(D<150){ if(lq>0&&AB(y-ll)<9) y=mx(y,ll,lq); f R=26+w*.9f+cl(AB(h-y)*1.7f,0,120); f k=ss(0,R,D); f dep=.45f+.055f*w; if(D<0){ f q=1+D/(w*.5f); q=cl(q,0,1); h=y-dep*(1-q*q)-.15f; } else h=mx(y+.35f+cl(D,0,30)*.05f,h,k); if(D<3.5f+w*.04f&&y>wat) wat=y; if(D<26) rock*=ss(4,26,D); } }
   // 冰：北洲的水面全冻着，能走
   if(zn==0){ f far=0; if(h<wat){ int sea=wat==0; if(sea){ f e=(f)(-z-99000.)+nz(x/6000,z/6000,71)*5200; far=ss(0,2600,e); if(far>0&&far<1){ d X=x/90,Z=z/90; int I=(int)FL(X),J=(int)FL(Z); f d1=9,d2=9; u id=0; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ u q=hs(I+i,J+j,73); f px=(f)(X-I)-i-U1(q),pz=(f)(Z-J)-j-U2(q),r=px*px+pz*pz; if(r<d1){ d2=d1; d1=r; id=q; } else if(r<d2) d2=r; } f gap=.10f+.55f*(1-far); far=(SQ(d2)-SQ(d1))>gap&&((id>>9)&255)<far*330?1:0; } } else far=1; if(far>0){ ice=ss(0,2.2f,wat-h); f rg=sea?rdg(x,z,130,3,75,cut)*1.5f:rdg(x,z,70,3,75,cut)*.10f; f rd=sea?ss(.55f,.95f,1-AB(nz(x/640,z/640,77))*2.4f)*(1.2f+1.4f*nz(x/14,z/14,78)):0; h=wat+.30f+(mxf(rg,0)*.35f+mxf(rd,0))*ss(.5f,9,wat-h); wat=NOW; rock*=1-ice; } } }
   // 路和龙骨道
-  if(sn_){ f y,w,D=lined(x,z,2,&y,&w); if(D<55){ f k=ss(0,16+cl(AB(h-y)*.9f,0,34),D); f e=y+rdg(x,z,17,3,81,cut)*1.1f; if(e>h){ h=mx(e,h,k); rock=mxf(rock,(1-k)*.8f); if(h>wat&&k<.5f) ice=0; } } D=lined(x,z,1,&y,&w); if(D<44){ f k=ss(0,4+cl(AB(h-y)*1.15f,0,38),D); h=mx(y,h,k); path=1-ss(-.7f,1.3f,D+nz(x/3.7,z/3.7,83)*.9f); if(k<.5f) rock*=.3f; } }
+  if(sn_){ f y,w,D=lined(x,z,2,&y,&w); if(D<55){ f k=ss(0,16+cl(AB(h-y)*.9f,0,34),D); f e=y+rdg(x,z,17,3,81,cut)*1.1f; if(e>h){ h=mx(e,h,k); rock=mxf(rock,(1-k)*.8f); if(h>wat&&k<.5f) ice=0; } } D=lined(x,z,1,&y,&w); if(D<44){ f k=ss(0,4+cl(AB(h-y)*1.15f,0,38),D); h=mx(y,h,k); path=(1-ss(-.7f,1.3f,D+nz(x/3.7,z/3.7,83)*.9f))*.8f; if(k<.5f) rock*=.3f; } }
+  if(trd>.8f) trd=.8f; if(trd>path&&h>wat+.1f) path=trd; if(pav>0&&h>wat+.1f) path=1; if(sn_){ f y,w,D=lined(x,z,4,&y,&w); if(D<24){ f k=ss(0,3+cl(AB(h-y)*1.15f,0,18),D); h=mx(y,h,k); path=mxf(path,1-ss(-.25f,.15f,D)); if(k<.5f) rock*=.3f; } }
+  if(fm>0){ if(path>.05f) { ice*=1-ss(.05f,.30f,path); if(path>.3f) fty=-1; } else if(pw>NOW&&ice>.6f&&h<pw&&h>pw-.6f&&wat<pw) wat=pw; }
   // 草木多密、雪盖多少
-  { f v=0,w=0,dw=h-wat; if(dw<-.3f||ice>.5f&&zn==0) v=0; else if(zn==0){ v=ss(-.12f,.38f,nz(x/2300,z/2300,501)+.35f*nz(x/410,z/410,502)-.55f*ss(500,1500,h)+.25f*ss(420,60,h))*(1-ss(.35f,.75f,g)); w=1; } else if(zn==1){ v=ss(-.30f,.30f,nz(x/1900,z/1900,511)+.4f*nz(x/330,z/330,512)+.9f*ss(.08f,.35f,g)-.10f)*ss(3300,2300,h)*(1-ss(.85f,1.25f,g))*ss(.8f,5,dw); w=ss(2700,3300,h+nz(x/260,z/260,513)*260-g*180); } else if(zn==2){ v=ss(-.42f,.12f,nz(x/1700,z/1700,521)+.4f*nz(x/300,z/300,522)+.4f*ss(.05f,.3f,g))*(1-ss(1.1f,1.6f,g))*ss(1.5f,7,dw); w=ss(3300,3900,h-g*200); } else if(zn==3){ f oa=0; if(sn_){ f y,q,D=lined(x,z,0,&y,&q); oa=ss(330,30,D); } v=mxf(oa*.8f,ss(24,3,dw)*(wat>0?.9f:0)); v*=1-ss(.2f,.5f,g); w=ss(3500,4200,h); } else { v=zn==4?ss(-.2f,.3f,nz(x/1500,z/1500,541))*ss(2,10,dw)*ss(2600,1500,h)*(1-ss(.35f,.8f,g))*.7f:0; w=zn==5?ss(2600,4200,h):ss(5200,7000,h)*(1-ss(9000,12000,h)); } v*=1-path; if(rock>0) v*=1-rock*.85f; o->veg=cl(v,0,1); o->snow=cl(w,0,1); }
+  { f v=0,w=0,dw=h-wat; if(dw<-.3f||ice>.5f&&zn==0) v=0; else if(zn==0){ v=ss(-.12f,.38f,nz(x/2300,z/2300,501)+.35f*nz(x/410,z/410,502)-.55f*ss(500,1500,h)+.25f*ss(420,60,h))*(1-ss(.35f,.75f,g)); w=1; } else if(zn==1){ v=ss(-.30f,.30f,nz(x/1900,z/1900,511)+.4f*nz(x/330,z/330,512)+.9f*ss(.08f,.35f,g)-.10f)*ss(3300,2300,h)*(1-ss(.85f,1.25f,g))*ss(.8f,5,dw); w=ss(2700,3300,h+nz(x/260,z/260,513)*260-g*180); } else if(zn==2){ v=ss(-.42f,.12f,nz(x/1700,z/1700,521)+.4f*nz(x/300,z/300,522)+.4f*ss(.05f,.3f,g))*(1-ss(1.1f,1.6f,g))*ss(1.5f,7,dw); w=ss(3300,3900,h-g*200); } else if(zn==3){ f oa=0; if(sn_){ f y,q,D=lined(x,z,0,&y,&q); oa=ss(330,30,D); } v=mxf(oa*.8f,ss(24,3,dw)*(wat>0?.9f:0)); v*=1-ss(.2f,.5f,g); w=ss(3500,4200,h); } else { v=zn==4?ss(-.2f,.3f,nz(x/1500,z/1500,541))*ss(2,10,dw)*ss(2600,1500,h)*(1-ss(.35f,.8f,g))*.7f:0; w=zn==5?ss(2600,4200,h):ss(5200,7000,h)*(1-ss(9000,12000,h)); } v*=(1-path)*(1-ins*(zn==0?.55f:.82f)); if(rock>0) v*=1-rock*.85f; o->veg=cl(v,0,1); o->snow=cl(w,0,1); }
+  o->fld=fty>=0; if(fty>=0&&ice>.004f) o->veg=(fty+.5f)/8.f;
   o->h=h; o->wat=wat; o->rock=cl(rock,0,1); o->path=cl(path,0,1); o->ice=cl(ice,0,1); }
 // ---------- 给外面用 ----------
 static SF Q_; static f O_[16];
 EX f* at(d x,d z,f cut){ surf(x,z,cut,&Q_); O_[0]=Q_.h; O_[1]=Q_.wat; O_[2]=Q_.rock; O_[3]=Q_.path; O_[4]=Q_.ice; O_[5]=Q_.bh; O_[6]=Q_.g; O_[7]=Q_.zn; O_[8]=Q_.veg; O_[9]=Q_.snow; return O_; }
 EX void grid(d x0,d z0,d st,int nx,int ny,f cut,f*H){ SF s; for(int j=0;j<ny;j++) for(int i=0;i<nx;i++){ surf(x0+i*st,z0+j*st,cut,&s); H[j*nx+i]=s.h; } }
+#ifndef __wasm__
+EX void gridA(d x0,d z0,d st,int nx,int ny,f cut,f*o){ SF s; for(int j=0;j<ny;j++) for(int i=0;i<nx;i++,o+=8){ surf(x0+i*st,z0+j*st,cut,&s); o[0]=s.h; o[1]=s.wat; o[2]=s.rock; o[3]=s.path; o[4]=s.ice; o[5]=s.veg; o[6]=s.fld; o[7]=s.snow; } }
+#endif
 // 一块地：N=32 格，HT[33*33*2]=(自己的高,上一级的高)，NM[65*65*4]=(法线x,法线z,岩,路/冰/水)，o[0..1]=最低最高
 #define CN 32
 #define CM 64
@@ -130,7 +149,7 @@ EX void chunk(d x0,d z0,f S){ d st=S/CM; f cut=(f)(2*st); prep(x0-st*2,z0-st*2,x
 static f kindof(d x,d z){ return .5f+.5f*sn((f)(x/1700.)/TP+1.7f/TP*sn((f)(z/2300.)/TP))*sn((f)(z/1500.)/TP+1.3f/TP*sn((f)(x/1900.)/TP)); }
 static int scn; static inline void put(d x0,d z0,d x,d z,const SF*s,f sc,u h,int k){ if(scn>=900) return; f*o=SCB+scn*8; o[0]=(f)(x-x0); o[1]=s->h; o[2]=(f)(z-z0); o[3]=sc; o[4]=((h>>9)&1023)*(TP/1024.f); o[5]=(f)k; o[6]=(f)((h>>19)&255)+cl(s->snow,0,.99f); o[7]=k>=20&&k<=23?s->g:s->veg; scn++; }
 EX int scat(d x0,d z0,f S){ scn=0; prep(x0-2,z0-2,x0+S+2,z0+S+2); SF s; const f st=16.f/3; int I0=(int)FL(x0/st+.5),J0=(int)FL(z0/st+.5),n=(int)(S/st+.5f);
-  for(int j=0;j<n;j++) for(int i=0;i<n;i++){ u h=hs(I0+i,J0+j,701),h2=hs(I0+i,J0+j,702); d x=(I0+i+.12f+.76f*U1(h))*st,z=(J0+j+.12f+.76f*U2(h))*st; f r=U1(h2),q=U2(h2); surf(x,z,2,&s); f dw=s.h-s.wat; if(s.path>.05f||s.rock>.55f||s.g>1.05f||s.h<-2) continue; int in=0; for(int a=0;a<pn_;a++){ const PO*p=po+pl[a]; f X=(f)(x-p->x),Z=(f)(z-p->z); if(p->r>0&&X*X+Z*Z<p->r*p->r*1.1f) in=1; } if(in) continue; f v=s.veg; f sc=.72f+.56f*q; int k=-1; f sh=(s.rock>.25f?.5f:1);
+  for(int j=0;j<n;j++) for(int i=0;i<n;i++){ u h=hs(I0+i,J0+j,701),h2=hs(I0+i,J0+j,702); d x=(I0+i+.12f+.76f*U1(h))*st,z=(J0+j+.12f+.76f*U2(h))*st; f r=U1(h2),q=U2(h2); surf(x,z,2,&s); f dw=s.h-s.wat; if(s.path>.05f||s.rock>.55f||s.g>1.05f||s.h<-2||s.fld) continue; int in=0; for(int a=0;a<pn_;a++){ const PO*p=po+pl[a]; f X=(f)(x-p->x),Z=(f)(z-p->z); if(p->r>0&&X*X+Z*Z<p->r*p->r*1.1f) in=1; } if(in) continue; f v=s.veg; f sc=.72f+.56f*q; int k=-1; f sh=(s.rock>.25f?.5f:1);
     if(s.zn==0){ if(s.ice>.4f&&s.wat==NOW&&s.bh<1) continue; f gl=ss(-.06f,.16f,nz(x/46,z/46,717)+.35f*nz(x/140,z/140,718)+.02f); f p=ss(.30f,.70f,v)*(.05f+.50f*gl)+ss(.08f,.30f,v)*.045f; if(r>p*sh) continue; f b=nz(x/230,z/230,711)+.5f*nz(x/60,z/60,712); f t=((h2>>5)&255)/255.f; if(b>.42f&&s.h<900) k=t<.8f?2:0; else if(v<.32f) k=t<.4f?3:t<.7f?1:0; else k=t<.44f?0:t<.80f?25:t<.93f?1:t<.97f?3:2; if(k==1) sc*=.9f; }
     else if(s.zn==1){ f kd=kindof(x,z); f p=ss(.36f,.80f,v); f t=((h2>>5)&255)/255.f; if(dw<5.5f&&s.wat>-2000&&dw>.35f){ f e=ss(5.5f,2,dw); if(r<e*.16f) k=8; else if(r<e*.22f) k=9; if(k>=0){ put(x0,z0,x,z,&s,sc,h^h2,k); continue; } } if(s.h>1500){ if(r<p*.62f) k=t<.5f?6:t<.8f?27:0; } else if(kd>.72f+.05f*nz(x/70,z/70,713)&&s.h<900){ if(r<p*.88f) k=7; } else { f b=nz(x/300,z/300,714); if(r<p*.44f) k=b>.35f?(t<.7f?6:27):t<.36f?5:t<.62f?26:t<.88f?24:t<.94f?10:13; } if(k<0&&v>.10f&&v<.55f&&q>.965f) k=t<.5f?24:t<.75f?5:9; if(k==7) sc=.8f+.35f*q; }
     else if(s.zn==2){ f kd=kindof(x,z); f p=ss(.32f,.78f,v); f t=((h2>>5)&255)/255.f; if(s.wat==0&&s.h<7&&s.h>1.6f&&s.g<.35f){ if(r<.10f+.10f*nz(x/80,z/80,715)) k=14; } else if(kd>.60f+.05f*nz(x/70,z/70,713)){ if(r<p*.60f) k=t<.62f?28:t<.92f?9:24; } else { f b=nz(x/260,z/260,714); if(r<p*.52f) k=b>.25f?(t<.6f?6:27):b<-.38f?7:t<.40f?13:t<.70f?26:24; } if(k<0&&v>.10f&&q>.975f) k=t<.6f?28:6; }

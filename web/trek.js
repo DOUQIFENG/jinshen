@@ -12,7 +12,7 @@ const G=22;                                             // 重力：比真的大
 const DUST=[[.84,.90,1],[.40,.36,.28],[.55,.50,.42],[.72,.58,.42],[.80,.70,.52],[.34,.33,.35]];
 export class Trek extends Fight2{
   constructor(x){ super(x); this.wild=true; this.at_=new Float32Array(10); this.gk=0; this.cl=0; this.rt=0; this.tl={ q:new T.Quaternion() }; this.wet=0; this.fx.dust.gy=this.fx.bits.gy=this.fx.sparks.gy=(a,b)=>this.gy(a,b); this.hero.tilt=this.tl; this.ph.lo=-1e5; this.hf=null; }
-  gy(x,z){ const y=this.land.gy(x,z); return this.flora?this.flora.top(x,z,y):y; }
+  gy(x,z,ref){ let y=this.land.gy(x,z); if(this.flora) y=this.flora.top(x,z,y); return this.sites?this.sites.top(x,z,y,ref??this.P?.p.y??1e9):y; }
   slope(x,z,o,r=.8){ const a=this.gy(x-r,z),b=this.gy(x+r,z),c=this.gy(x,z-r),d=this.gy(x,z+r); o.x=(b-a)/(2*r); o.z=(d-c)/(2*r); return o; }
   fence(q){ return q; }
   // 脚下是什么：高、水面、岩、路、冰、底图高、坡、哪一洲、草木、雪
@@ -31,6 +31,7 @@ export class Trek extends Fight2{
   // 站多高：贴着地走，坎下得太急就腾空
   alt(dt){ const P=this.P,h=this.hero,p=P.p; let g=this.gy(p.x,p.z); const wet=this.dpt>1.15; if(wet) g=Math.max(g,this.at_[1]-1.02); if(P.y===undefined||dt<=0||P.st==='script'){ P.y=g; P.gv=0; return g; } const free=!h.clip||h.name==='roll';
     if(P.air){ P.gv-=G*dt; P.y+=P.gv*dt; P.at=(P.at||0)+dt; if(P.y<=g){ const v=-P.gv; P.y=g; P.air=false; P.gv=0; this.land_(v,P.at); P.at=0; } return P.y; }
+    if(this.sites&&g-P.y>.1){ this.gy(p.x,p.z); if(this.sites.ont) g=Math.min(g,P.y+dt*Math.max(5.5,Math.hypot(P.v.x,P.v.z)*.8)); }
     const v=(g-P.y)/dt; P.lf=Math.max(0,(P.lf||0)+(P.gv-v)*dt*.5-.5*G*dt*dt); const by=P.y+P.gv*dt-.5*G*dt*dt, gap=by-g+P.lf; if(free&&!wet&&this.cl<.3&&gap>(this.gk>.6?.30:.55)){ P.air=true; P.at=0; P.lf=0; P.y=Math.max(by,g); P.gv-=G*dt; return P.y; } P.gv=clamp(mix(P.gv,v,1-Math.exp(-dt*22)),-30,Math.max(4,.42*Math.hypot(P.v.x,P.v.z))); P.y=g; return g; }
   // 落地：越高越重
   land_(v,t){ const P=this.P,c=this.dustC,k=clamp((v-4)/16); if(t<.12&&v<7) return; if(this.dpt>.45){ this.splash(P.p,.35+k); return; } this.fx.puffs(_a.set(P.p.x,P.p.y+.2,P.p.z),4+10*k,.35+.5*k,1.6+3*k,c,.5,.9+.5*k); this.W.trail.stamp(P.p.x,P.p.z,.5+.9*k,{ blast:1,a:.8 }); this.cam.shake(.15+.6*k); this.snd.step(6+6*k,0); if(k>.35){ this.snd.fx('land',.4+.6*k); this.fx.ring(V(P.p.x,P.p.y,P.p.z),.8+1.4*k,.35+.5*k,c); } if(v>26){ P.kb=null; this.hurtFall?.(v); } }

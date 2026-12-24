@@ -4,9 +4,11 @@ sys.path.insert(0,'tools')
 from world_shape import *
 import world_build as WB
 r=np.load('build/world/rivers.npz'); P=[r['P']]; T=[np.zeros(len(r['P']),'u1')]; T[0][r['off'][1:]-1]=128
-if os.path.exists('build/world/roads.npz'): q=np.load('build/world/roads.npz'); P.append(q['P']); T.append(q['T'])
+RD='build/world/roads2.npz' if os.path.exists('build/world/roads2.npz') and os.path.getmtime('build/world/roads2.npz')>os.path.getmtime('build/world/roads.npz') else 'build/world/roads.npz'
+if os.path.exists(RD): q=np.load(RD); P.append(q['P']); T.append(q['T'])
 P=np.concatenate(P).astype('f8'); T=np.concatenate(T)
-O=np.load('build/world/sites.npy') if os.path.exists('build/world/sites.npy') else np.zeros((0,8))
+ST='build/world/sites2.npy' if RD.endswith('roads2.npz') else 'build/world/sites.npy'
+O=np.load(ST) if os.path.exists(ST) else np.zeros((0,8))
 # 湖：每个湖 32 个方向各量一下岸在哪
 K=[]
 from landpy import Land; LD=Land()
