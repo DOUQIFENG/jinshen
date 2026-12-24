@@ -12,7 +12,7 @@ FINE={'farm','wife','robe','monk','guard','dune','kid'}
 def seam(d,w): return np.exp(-(d/w)**2)
 def shade(kind,key,p,mt,n):
     """每个纹素：高低起伏 h（米）、明暗倍数"""
-    m=lambda *q: np.isin(mt,q); x,y,z=p.T; h=np.zeros(len(p),'f4'); l=np.ones(len(p),'f4'); f=lambda s,o=3,k=(1,1,1),t=0.: fbm((p*np.array(k,'f4')+t).astype('f4').copy(),s,o); an=np.arctan2(x,z)
+    p=np.nan_to_num(p); m=lambda *q: np.isin(mt,q); x,y,z=p.T; h=np.zeros(len(p),'f4'); l=np.ones(len(p),'f4'); f=lambda s,o=3,k=(1,1,1),t=0.: fbm((p*np.array(k,'f4')+t).astype('f4').copy(),s,o); an=np.arctan2(x,z)
     cl=m(CL,C2,C3,WP,IN) if key not in('beasts',) else m(-1); h=np.where(cl,.0016*f(16,3,(1,.55,1))+.0007*f(60,2,(1,.4,1),3),h); l=np.where(cl,1+.16*f(5,3,t=7)+.10*f(190,2,(1,.18,1)),l)
     if key in('fur',): fu=m(CL,WP); st=f(1.,2,(230,46,230)); cu=f(24,3,(1,.7,1),5); h=np.where(fu,.0016*st+.0045*cu,h); l=np.where(fu,1+.34*st+.40*cu,l)
     if kind=='beasts': fu=m(CL,C2); st=f(1.,2,(250,58,250)); cu=f(26,3,(1,.6,1),5); h=np.where(fu,.0011*st+.0022*cu,h); l=np.where(fu,1+.42*st+.38*cu,l); ho=m(C3); h=np.where(ho,.0012*np.sin(f(9,2)*3+y*300),h); l=np.where(ho,1+.22*np.sin(f(9,2)*3+y*300)+.2*f(30,2),l)
@@ -31,10 +31,13 @@ def shade(kind,key,p,mt,n):
     if key in('robe','dune','wife'):                                             # 下摆和袖口一圈暗纹
         k=m(CL,C2)&(y<.21)&(y>.13); w=np.sin(an*46)*np.sin((y-.17)*150); l=np.where(k,l*(1+.20*ss(-.1,.3,w)*ss(.21,.20,y)*ss(.13,.14,y)),l)
     mt_=m(MT)&(key not in('guard',)); l=np.where(mt_,1+.25*f(60,3,(1,.3,1))+.2*f(300,2,(1,.1,1)),l); h=np.where(mt_,.0003*f(120,2),h); hd=.0004*f(160,2); h=np.where(m(DK,SK),hd,h); l=np.where(m(SK),1+.06*f(40,3),l); return h.astype('f4'),l.astype('f4')
+def msimp(v,f,nf,err=.02):
+    """细杆子的减面（tools/msimp.mjs）"""
+    import tempfile; d=tempfile.mkdtemp(dir='build'); f=np.asarray(f,'<u4'); open(d+'/a','wb').write(np.uint32([len(v),f.size,nf*3]).tobytes()+np.float32([err]).tobytes()+np.asarray(v,'<f4').tobytes()+f.tobytes()); subprocess.run(['node','tools/msimp.mjs',d+'/a',d+'/b'],check=True); r=np.fromfile(d+'/b','<u4'); os.remove(d+'/a'); os.remove(d+'/b'); os.rmdir(d); f=r[1:].reshape(-1,3); u,i=np.unique(f,return_inverse=True); return np.asarray(v,'f4')[u],i.reshape(-1,3).astype('i4')
 def group(name,parts):
     """parts: [(键, Sculpt, 面数, 步长, lo, hi, 展开时放大)] 一起展到一张图"""
     t=time.time(); mesh=[]; big=[]
-    for k,s,nf,st,lo,hi,z in parts: v,f=s.mesh(lo,hi,st); v,f=biggest(v,f,minf=60); big.append((v,f)); mesh.append(simplify(v,f,nf))
+    for k,s,nf,st,lo,hi,z in parts: v,f=s.mesh(lo,hi,st); v,f=biggest(v,f,minf=60); big.append((v,f)); mesh.append(msimp(v,f,nf) if name=='tools' else simplify(v,f,nf))
     U,info=unwrap(mesh,RES,pad=3,scale=[q[6] for q in parts]); m=Maps(RES)
     for i,(k,s,*_) in enumerate(parts): v,n,uv,f,_o=U[i]; m.bake(s,v,n,uv,f,part=i,reach=.022 if len(parts)==1 else .010,eps=.0012,aor=.10 if len(parts)==1 else .06)
     I=np.nonzero(m.hit)[0]; pt=m.part[I]; mt=m.mat[I]; keys=[q[0] for q in parts]

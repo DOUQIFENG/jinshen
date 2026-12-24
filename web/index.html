@@ -12,7 +12,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three/examples/jsm/":"./vendor/jsm/","postprocessing":"./vendor/pp.js","n8ao":"./vendor/n8ao.js"}}</script>
 </head>
 <body class="load">
-<script>var GO=null,CHN=1;(function(){var q=function(s,k){try{return JSON.parse(s.getItem('jinshen.'+k))}catch(e){return null}},S,L;try{S=sessionStorage;L=localStorage}catch(e){}if(S){GO=q(S,'go');try{S.removeItem('jinshen.go')}catch(e){}}var h=/\bc(\d)\b/.exec(location.hash),l=L?q(L,'last'):null;CHN=GO&&GO.ch||(h?+h[1]:l&&l.ch||(L&&q(L,'done')?2:1));if(/\bw\b/.test(location.hash))CHN=3;else if(CHN!==2)CHN=1;document.body.dataset.ch=CHN})()</script>
+<script>var GO=null,CHN=1;(function(){var q=function(s,k){try{return JSON.parse(s.getItem('jinshen.'+k))}catch(e){return null}},S,L;try{S=sessionStorage;L=localStorage}catch(e){}if(S){GO=q(S,'go');try{S.removeItem('jinshen.go')}catch(e){}}var h=/\bc(\d)\b/.exec(location.hash),l=L?q(L,'last'):null;CHN=GO&&GO.ch||(h?+h[1]:l&&l.ch||(L&&q(L,'done')?2:1));if(/\bw\b/.test(location.hash))CHN=9;else if(CHN===9&&!GO&&L&&q(L,'wt')){CHN=1;try{L.removeItem('jinshen.wt')}catch(e){}}else if(CHN!==2&&CHN!==9)CHN=1;document.body.dataset.ch=CHN})()</script>
 <canvas id="c" aria-label="游戏画面"></canvas>
 <div id="fade"></div><div class="bar top"></div><div class="bar bot"></div>
 <div id="boss"><span class="n"></span><div class="b"><i class="g"></i><i class="f"></i></div></div>
@@ -34,7 +34,8 @@
 <div id="end"><p class="e1">第一章　完</p><p class="e2">下一章　铜人堂</p><p class="e3"></p><button id="next" hidden></button><button id="again">再打一次</button><button class="home">回到开始界面</button></div>
 <div id="dead"><p>她还在上面。</p><button id="retry">站起来</button><button class="home">回到开始界面</button></div>
 <button id="skipc">跳过</button>
-<div id="tools"><button id="snd" aria-label="声音">声</button><button id="pau" aria-label="暂停">停</button></div>
+<div id="place" aria-live="polite"><b></b><i></i></div><div id="goal" hidden><i></i><span></span></div><div id="trip"><b></b><i></i></div>
+<div id="tools"><button id="mapb" aria-label="地图" hidden>图</button><button id="snd" aria-label="声音">声</button><button id="pau" aria-label="暂停">停</button></div>
 <div id="lost"><p>画面断了</p><button id="relo">接着打</button></div>
 <script>function oops(t){var d=document,g=d.getElementById('go');try{d.exitPointerLock()}catch(e){}d.getElementById('front').dataset.p='boot';d.getElementById('pc').textContent=t||'网断了';g.hidden=false;g.textContent='点这里重试';g.onclick=function(){try{if(GO)sessionStorage.setItem('jinshen.go',JSON.stringify(GO))}catch(e){}location.reload()}}if(!(HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')))document.getElementById('pc').textContent='浏览器版本太旧，更新后再打开'</script>
 <script type="module" src="./main.js" onerror="oops()"></script>

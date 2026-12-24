@@ -204,7 +204,7 @@ def h_buns():
 def h_tuft():
     """孩子：剃光了留个桃尖"""
     s=Sculpt(); s.ell((0,.118,.040),(.034,.026,.036),k=.004,mat=HR); s.ell((0,.040,-.004),(.0745,.0925,.1000),op=SUB,k=.002,mat=HR) if False else None; return s
-HATS=dict(knot=h_knot,scarf=h_scarf,bun=h_bun,braid=h_braid,old=h_old,dou=h_dou,turban=h_turban,futou=h_futou,fur=h_fur,helm=h_helm,buns=h_buns)
+HATS=dict(knot=h_knot,scarf=h_scarf,bun=h_bun,braid=h_braid,old=h_old,dou=h_dou,turban=h_turban,futou=h_futou,furh=h_fur,helm=h_helm,buns=h_buns)
 # ---------------------------------------------------------------- 手里的家伙：杆子沿 y，原点在右手握的地方；+z 是刃口、扫帚头朝的方向
 def shaft(s,y0,y1,r=.0145,mat=C3,bow=0.): s.curve([(0,y0,0),(0,(y0+y1)/2,bow),(0,y1,0)],[r*1.05,r,r*.95],10,k=.003,mat=mat)
 def t_hoe(): s=Sculpt(); shaft(s,-1.02,.36,.0150); s.cyl((0,-1.000,.006),.022,.024,.030,.004,k=.004,mat=DK); s.box((0,-1.012,.085),(.052,.0065,.075),.004,(8,0,0),k=.006,mat=MT); s.box((0,-1.006,.020),(.020,.009,.030),.005,k=.006,mat=DK); return s
