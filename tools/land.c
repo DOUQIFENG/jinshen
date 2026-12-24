@@ -116,7 +116,30 @@ EX void grid(d x0,d z0,d st,int nx,int ny,f cut,f*H){ SF s; for(int j=0;j<ny;j++
 #define CN 32
 #define CM 64
 static f T1[(CM+3)*(CM+3)],TA[(CM+3)*(CM+3)][6]; static f HT[33*33*2]; static b8 NM[65*65*8]; static f MM[4];
-EX void* buf(int k){ return k==0?(void*)HT:k==1?(void*)NM:(void*)MM; }
+static f SCB[900*8];
+EX void* buf(int k){ return k==0?(void*)HT:k==1?(void*)NM:k==2?(void*)MM:(void*)SCB; }
 EX void chunk(d x0,d z0,f S){ d st=S/CM; f cut=(f)(2*st); prep(x0-st*2,z0-st*2,x0+S+st*2,z0+S+st*2); SF s; f lo=1e9f,hi=-1e9f; int W=CM+3; for(int j=0;j<W;j++) for(int i=0;i<W;i++){ surf(x0+(i-1)*st,z0+(j-1)*st,cut,&s); f y=s.h; int q=j*W+i; f dp=0; if(s.wat>y){ dp=s.wat-y; y=s.wat; } T1[q]=y; TA[q][0]=s.rock; TA[q][1]=s.path; TA[q][2]=s.ice; TA[q][3]=dp; TA[q][4]=s.veg; TA[q][5]=s.snow; }
   for(int j=0;j<=CM;j++) for(int i=0;i<=CM;i++){ int q=(j+1)*W+i+1; f nx=(T1[q-1]-T1[q+1])/(f)(2*st),nz_=(T1[q-W]-T1[q+W])/(f)(2*st),l=1/SQ(nx*nx+nz_*nz_+1); b8*p=NM+(j*65+i)*4,*r=p+65*65*4; f a=nx*l,b=nz_*l; a=a<0?-SQ(-a):SQ(a); b=b<0?-SQ(-b):SQ(b); p[0]=(b8)(a*127.f+128.5f); p[1]=(b8)(b*127.f+128.5f); p[2]=(b8)(TA[q][0]*255); p[3]=(b8)(mnf(1,SQ(TA[q][3]/40.f))*255); r[0]=(b8)(TA[q][1]*255); r[1]=(b8)(TA[q][2]*255); r[2]=(b8)(TA[q][4]*255); r[3]=(b8)(TA[q][5]*255); }
   for(int j=0;j<=CN;j++) for(int i=0;i<=CN;i++){ int q=(j*2+1)*W+i*2+1; f y,z_; d X=x0+i*st*2,Z=z0+j*st*2; surf(X,Z,cut*2,&s); y=s.wat>s.h?s.wat:s.h; z_=y; if(!(i&1)&&!(j&1)){ surf(X,Z,cut*4,&s); z_=s.wat>s.h?s.wat:s.h; } HT[(j*33+i)*2]=y; HT[(j*33+i)*2+1]=z_; if(y<lo) lo=y; if(y>hi) hi=y; if(z_<lo) lo=z_; if(z_>hi) hi=z_; } MM[0]=lo; MM[1]=hi; }
+
+// ---------- 撒东西：六十四米见方里长哪些树、草丛、石头 ----------
+// 0 云杉 1 冷杉 2 白桦 3 枯树 4 雪里的灌木 5 大树 6 松 7 竹 8 柳 9 桃 10 银杏 11 灌木 12 蕨 13 枫 14 棕榈 15 胡杨 16 红柳 17 枯胡杨 18 金树 19 芦苇 20 大石 21 碎石 22 立石 23 砂岩 24 小叶树 25 云杉乙 26 大树乙 27 松乙 28 桃花树乙
+#define TP 6.2831853f
+static f kindof(d x,d z){ return .5f+.5f*sn((f)(x/1700.)/TP+1.7f/TP*sn((f)(z/2300.)/TP))*sn((f)(z/1500.)/TP+1.3f/TP*sn((f)(x/1900.)/TP)); }
+static int scn; static inline void put(d x0,d z0,d x,d z,const SF*s,f sc,u h,int k){ if(scn>=900) return; f*o=SCB+scn*8; o[0]=(f)(x-x0); o[1]=s->h; o[2]=(f)(z-z0); o[3]=sc; o[4]=((h>>9)&1023)*(TP/1024.f); o[5]=(f)k; o[6]=(f)((h>>19)&255)+cl(s->snow,0,.99f); o[7]=k>=20&&k<=23?s->g:s->veg; scn++; }
+EX int scat(d x0,d z0,f S){ scn=0; prep(x0-2,z0-2,x0+S+2,z0+S+2); SF s; const f st=16.f/3; int I0=(int)FL(x0/st+.5),J0=(int)FL(z0/st+.5),n=(int)(S/st+.5f);
+  for(int j=0;j<n;j++) for(int i=0;i<n;i++){ u h=hs(I0+i,J0+j,701),h2=hs(I0+i,J0+j,702); d x=(I0+i+.12f+.76f*U1(h))*st,z=(J0+j+.12f+.76f*U2(h))*st; f r=U1(h2),q=U2(h2); surf(x,z,2,&s); f dw=s.h-s.wat; if(s.path>.05f||s.rock>.55f||s.g>1.05f||s.h<-2) continue; int in=0; for(int a=0;a<pn_;a++){ const PO*p=po+pl[a]; f X=(f)(x-p->x),Z=(f)(z-p->z); if(p->r>0&&X*X+Z*Z<p->r*p->r*1.1f) in=1; } if(in) continue; f v=s.veg; f sc=.72f+.56f*q; int k=-1; f sh=(s.rock>.25f?.5f:1);
+    if(s.zn==0){ if(s.ice>.4f&&s.wat==NOW&&s.bh<1) continue; f p=ss(.30f,.70f,v)*.80f+ss(.08f,.30f,v)*.045f; if(r>p*sh) continue; f b=nz(x/230,z/230,711)+.5f*nz(x/60,z/60,712); f t=((h2>>5)&255)/255.f; if(b>.42f&&s.h<900) k=t<.8f?2:0; else if(v<.32f) k=t<.4f?3:t<.7f?1:0; else k=t<.42f?0:t<.70f?25:t<.93f?1:t<.97f?3:2; if(k==1) sc*=.9f; }
+    else if(s.zn==1){ f kd=kindof(x,z); f p=ss(.36f,.80f,v); f t=((h2>>5)&255)/255.f; if(dw<5.5f&&s.wat>-2000&&dw>.35f){ f e=ss(5.5f,2,dw); if(r<e*.16f) k=8; else if(r<e*.22f) k=9; if(k>=0){ put(x0,z0,x,z,&s,sc,h^h2,k); continue; } } if(s.h>1500){ if(r<p*.62f) k=t<.5f?6:t<.8f?27:0; } else if(kd>.72f+.05f*nz(x/70,z/70,713)&&s.h<900){ if(r<p*.88f) k=7; } else { f b=nz(x/300,z/300,714); if(r<p*.44f) k=b>.35f?(t<.7f?6:27):t<.36f?5:t<.62f?26:t<.88f?24:t<.94f?10:13; } if(k<0&&v>.10f&&v<.55f&&q>.965f) k=t<.5f?24:t<.75f?5:9; if(k==7) sc=.8f+.35f*q; }
+    else if(s.zn==2){ f kd=kindof(x,z); f p=ss(.32f,.78f,v); f t=((h2>>5)&255)/255.f; if(s.wat==0&&s.h<7&&s.h>1.6f&&s.g<.35f){ if(r<.10f+.10f*nz(x/80,z/80,715)) k=14; } else if(kd>.60f+.05f*nz(x/70,z/70,713)){ if(r<p*.60f) k=t<.62f?28:t<.92f?9:24; } else { f b=nz(x/260,z/260,714); if(r<p*.52f) k=b>.25f?(t<.6f?6:27):b<-.38f?7:t<.40f?13:t<.70f?26:24; } if(k<0&&v>.10f&&q>.975f) k=t<.6f?28:6; }
+    else if(s.zn==3){ f p=ss(.25f,.70f,v); f t=((h2>>5)&255)/255.f; if(r<p*.34f) k=t<.72f?15:t<.92f?14:16; else if(s.ice<.3f&&s.g<.3f&&r<.0035f) k=17; if(k==17) sc*=.8f; }
+    else if(s.zn==4){ f p=ss(.2f,.6f,v); if(r<p*.36f) k=18; sc*=1.25f; }
+    if(k>=0) put(x0,z0,x,z,&s,sc,h^h2,k); }
+  // 矮的：灌木、蕨、芦苇、石头
+  const f s4=4; I0=(int)FL(x0/s4+.5); J0=(int)FL(z0/s4+.5); n=(int)(S/s4+.5f); for(int j=0;j<n;j++) for(int i=0;i<n;i++){ u h=hs(I0+i,J0+j,721),h2=hs(I0+i,J0+j,722); f r=U1(h2),q=U2(h2); if(r>.55f) continue; d x=(I0+i+U1(h))*s4,z=(J0+j+U2(h))*s4; surf(x,z,2,&s); if(s.path>.05f||s.g>1.6f) continue; int in=0; for(int a=0;a<pn_;a++){ const PO*p=po+pl[a]; f X=(f)(x-p->x),Z=(f)(z-p->z); if(p->r>0&&X*X+Z*Z<p->r*p->r*1.1f) in=1; } if(in) continue; f dw=s.h-s.wat,t=((h2>>5)&255)/255.f,v=s.veg; int k=-1; f sc=.7f+.6f*q; if(s.h<-1.5f) continue;
+    // 石头：山坡下、岩石边上、河滩
+    f rk=ss(.05f,.40f,s.rock)*(1-ss(.75f,1.f,s.rock))*.10f+ss(.42f,.70f,s.g)*.035f+(dw<3&&s.wat>-2000?.03f:0)+.0022f; if(s.zn>=4) rk*=.6f; if(s.ice>.4f&&s.zn==0) rk=0; if(r<rk){ f big=q*q*q; if(s.zn==3) k=23; else k=big>.55f?20:big>.40f&&s.zn!=1?22:21; sc=k==21?.6f+.9f*q:.55f+2.1f*big; put(x0,z0,x,z,&s,sc,h^h2,k); continue; }
+    if(dw>-.55f&&dw<.45f&&s.wat>-2000&&s.zn!=0&&s.wat>.5f){ if(nz(x/23,z/23,731)>-.05f&&r<.42f) k=19; } else if(dw<.2f) continue;
+    else if(s.zn==0){ if(r<ss(.12f,.5f,v)*.05f+.004f) k=4; } else if(s.zn==3){ if(r<ss(.10f,.4f,v)*.10f+.0035f*(1-s.ice)) k=16; } else if(s.zn==1||s.zn==2){ f e=ss(.20f,.45f,v)*(1-ss(.55f,.9f,v)*.5f); if(r<e*.13f) k=11; else if(r<e*.13f+ss(.5f,.85f,v)*.22f) k=12; } else if(s.zn==4){ if(r<v*.06f) k=11; }
+    if(k>=0&&s.rock<.7f) put(x0,z0,x,z,&s,sc,h^h2,k); }
+  return scn; }
