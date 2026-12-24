@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { V, clamp, mix, ss, damp, tex, cap, U, HE, useSmall, LD, join, twoIndex, ahead } from './gfx.js';
 import { World, loadWorld, W as WU, stone } from './world.js';
+import { Road, loadRoad } from './road.js';
 import { Pipe, GR } from './pipe.js';
 import { FX } from './fx.js';
 import { Hero } from './hero.js';
@@ -21,8 +22,8 @@ class Game{
   // 画布、场景、镜头。先认一认显卡，定下用哪一档
   base(near,far){ const canvas=$('#c'), R=this.R=new T.WebGLRenderer({ canvas,antialias:false,powerPreference:'high-performance',stencil:false,preserveDrawingBuffer:TEST }); R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap; R.info.autoReset=false; decide(R.getContext()); this.low=!O.fine; useSmall(!O.tex,!O.geo); this.S=new T.Scene(); this.C=new T.PerspectiveCamera(56,1,near,far); LD.on=k=>{ if(this.mode==='load') this.front.progress(k); }; this.snd=new Snd(); canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); this.lost(); }); return canvas; }
   async load(){ const canvas=this.base(.12,1600), {R,S,C}=this, b='./assets/', lo=!O.geo;
-    const [A,HA,SA,puff,crack,plaque,RP]=await Promise.all([loadWorld(b),Hero.load(b),Statues.load(b),tex(b+'puff.webp'),tex(b+'crack.webp'),tex(b+'plaque.webp',true),loadPhys()]); this.plaque=plaque;
-    this.A=A; const W=this.W=new World(A,R,S,{ low:lo }); this.fx=new FX({ puff,crack },S,this.low); this.pipe=new Pipe(R,S,C,this.fx,this.low); this.hero=new Hero(HA,{ hat:W.solo('hat',.75),low:lo }); this.hero.addTo(S); twoIndex(this.hero.sk.mesh); SA.low=this.low; const q=new Statues(SA); q.addTo(S); this.st=[new Statue(q,0),new Statue(q,1)]; this.cam=new Cam(C); this.ph=new Phys(RP,{ cap:this.low?120:230 }); this.ui=new UI(); this.decor();
+    const rd=location.hash.includes('road'), [A,RA,HA,SA,puff,crack,plaque,RP]=await Promise.all([loadWorld(b),rd?loadRoad(b):null,Hero.load(b),Statues.load(b),tex(b+'puff.webp'),tex(b+'crack.webp'),tex(b+'plaque.webp',true),loadPhys()]); this.plaque=plaque;
+    this.A=A; const W=this.W=new World(A,R,S,{ low:lo }); if(rd) this.road=new Road(RA,A,W,S,{ low:lo }); this.fx=new FX({ puff,crack },S,this.low); this.pipe=new Pipe(R,S,C,this.fx,this.low); this.hero=new Hero(HA,{ hat:W.solo('hat',.75),low:lo }); this.hero.addTo(S); twoIndex(this.hero.sk.mesh); SA.low=this.low; const q=new Statues(SA); q.addTo(S); this.st=[new Statue(q,0),new Statue(q,1)]; this.cam=new Cam(C); this.ph=new Phys(RP,{ cap:this.low?120:230 }); this.ui=new UI(); this.decor();
     this.F=new Fight({ S,C,W,fx:this.fx,ph:this.ph,hero:this.hero,st:this.st,cam:this.cam,snd:this.snd,ui:this.ui,say:k=>this.line(k),vib:ms=>this.vib(ms) }); this.F.gl0=.22; const F=this.F; F.onDorm=(s,p,dir,it)=>this.dormHit(s,p,dir,it); F.onDie=()=>this.died(); F.onRip=(s,r)=>this.ripCam(s,r); F.onEv=(e,f)=>this.heroEvent(e,f); F.onHit=()=>this.ui.bump();
     this.story={ on:false,leave(){},abort(){} }; this.input=new Input(canvas,this.ui,{ active:()=>this.mode==='play'&&!this.paused,press:a=>{ this.F.press(a); this.pressed(a); },look:(x,y)=>{ if(this.mode==='play'&&!F.cut) this.cam.look(x,y); },pause:()=>this.pause(),any:()=>this.any() });
     F.setup(1); this.up(); }
@@ -56,12 +57,12 @@ class Game{
   any(){ if(this.mode==='play'&&this.snd.ctx?.state==='suspended') this.snd.ctx.resume().catch(()=>{}); }
   // 预热：先画一帧，把着色器编译掉
   warm(){ this.F.update(.016); this.tuner(); this.render(.016); this.mode='menu'; B.classList.remove('load'); this.ts=performance.now(); if(!TEST) requestAnimationFrame(t=>this.loop(t)); if(SET.meter||location.hash.includes('fps')) this.meter(true);
-    const late=this.later().catch(()=>{}); if(TEST) late.then(()=>globalThis.ready=true); else globalThis.ready=true; this.front.ready(globalThis.GO); }
+    const late=this.later().catch(()=>{});  if(TEST) late.then(()=>globalThis.ready=true); else globalThis.ready=true; this.front.ready(globalThis.GO); }
   get no(){ return 1; }
   // 死了、停下来重来，从哪一段接着
   get seg(){ return this.stage>=2?2:1; }
   // 换一章，或者换一套贴图：把要进哪一段写下来，重新载入
-  hop(n,go){ this.mode='wait'; const f=location.hash.replace(/^#/,'').split(/[&,]/).filter(x=>x&&!/^c\d$/.test(x)); try{ sessionStorage.setItem('jinshen.go',JSON.stringify({ ch:n,...go })); }catch{ if(n>1) f.unshift('c'+n); } this.snd.hold(true); this.front.cap(n); this.front.show('boot'); this.front.progress(0); setTimeout(()=>{ history.replaceState(history.state,'',location.pathname+location.search+(f.length?'#'+f.join('&'):'')); location.reload(); },TEST?30:380); }
+  hop(n,go){ this.mode='wait'; const f=location.hash.replace(/^#/,'').split(/[&,]/).filter(x=>x&&!/^(c\d|w)$/.test(x)); try{ sessionStorage.setItem('jinshen.go',JSON.stringify({ ch:n,...go })); }catch{ if(n>1) f.unshift(n===9?'w':'c'+n); } this.snd.hold(true); this.front.cap(n); this.front.show('boot'); this.front.progress(0); setTimeout(()=>{ history.replaceState(history.state,'',location.pathname+location.search+(f.length?'#'+f.join('&'):'')); location.reload(); },TEST?30:380); }
   reload(){ this.hop(this.no,this.paused?{ st:this.seg }:{ home:1 }); }
   // 快打完了就悄悄把下一章下好，点进去不用等
   next(){ if(this.nx||TEST||navigator.connection?.saveData) return this.nx; return this.nx=import('./ch2.js').then(()=>ahead(['brick_c','brick_n','brick_o','qian_c','qian_n','qian_o','props2_c','props2_n','props2_o','bronze_c','bronze_n','bronze_o','fan','title2'],['env2','props2','bronze'],(this.snd.j?.c2||[]).filter(n=>!this.snd.j.names.includes(n)).map(n=>`./snd/${n}.mp3`))).catch(()=>{}); }
@@ -157,6 +158,6 @@ class Game{
   render(dt){ this.R.info.reset(); this.lens(dt); this.pipe.render(dt,this.t); }
 }
 // 上次打到第二章，或者网址后面是 #c2，就载入第二章
-let C=Game; if(globalThis.CHN===2) try{ C=(await import('./ch2.js')).make(Game,{ $,B,TEST }); }catch(e){ globalThis.oops?.(); throw e; }
+let C=Game; if(globalThis.CHN>1) try{ C=(await import(CHN===9?'./open.js':'./ch2.js')).make(Game,{ $,B,TEST }); }catch(e){ globalThis.oops?.(); throw e; }
 const G=new C(); globalThis.game=G; const gl2=()=>{ try{ return !!document.createElement('canvas').getContext('webgl2'); }catch{ return false; } };
 G.load().catch(e=>{ console.error(e); G.mode='fail'; globalThis.oops?.(!gl2()?'这个浏览器不支持 3D，请换一个浏览器打开':/^载入失败/.test(e.message)?'':'出错了'); });
